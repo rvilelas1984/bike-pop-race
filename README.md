@@ -46,6 +46,12 @@ Jogo de festa para a aula: o **telão** mostra a sala e o jogo, cada aluno joga 
 | Celular (9:16) | `/j/CÓDIGO` (o QR Code do telão leva para lá) | Alunos |
 | Professor | `/prof/CÓDIGO#chave` (botão “Painel do professor” no telão) | Professor |
 
+### Modo celular (dentro do app Bike Pop Race)
+No menu do app, toque em **🎉 POP PARTY · Rei da Arena**. O jogo inteiro (3D e controle) fica no celular:
+- **Jogar contra virtuais**: funciona sem internet (a sala roda dentro do celular).
+- **Criar sala para amigos**: aparece um código de 4 letras e o botão para chamar pelo WhatsApp. Até 12 jogadores (amigos + virtuais). Quem criou a sala começa a partida.
+- **Entrar**: digite o código do amigo. Quem não tem o app joga pelo navegador em `/jogo/CÓDIGO`.
+
 ### Como usar na aula
 1. Abra o endereço do telão no box/projetor e escolha **Minigames**.
 2. Os alunos apontam a câmera do celular para o QR Code, digitam o nome, escolhem o personagem e tocam em **Estou pronto!**

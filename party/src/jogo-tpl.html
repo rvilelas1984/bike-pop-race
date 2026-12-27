@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3a">
+<title>POP PARTY</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#1a0b3a;color:#fff;font-family:system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input{font-family:inherit;color:#fff}button{cursor:pointer}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));pointer-events:none}
+.scr>*{pointer-events:auto}
+.logo{font:italic 900 50px/0.95 system-ui;letter-spacing:-1px;text-align:center;text-shadow:0 2px 0 #ffd84a,0 4px 0 #ff3fa4,0 6px 0 #b81f74,0 8px 0 #6a1446,0 14px 20px #0008}
+.logo i{color:#35e0ff;font-style:inherit;text-shadow:0 2px 0 #b8f6ff,0 4px 0 #1a95c0,0 6px 0 #105a80,0 8px 0 #083050,0 14px 20px #0008}
+.glass{background:linear-gradient(160deg,rgba(60,24,120,.86),rgba(20,8,48,.9));border:2px solid rgba(255,255,255,.16);border-radius:24px;padding:14px}
+.btn{border:0;border-radius:20px;padding:15px;font:900 20px system-ui;color:#2a1050;background:linear-gradient(#ffe48b,#ffb900);box-shadow:0 5px 0 #a26f00;width:100%}
+.btn.alt{background:linear-gradient(#a98bff,#7a4dff);color:#fff;box-shadow:0 5px 0 #3d1f9a}.btn:disabled{filter:grayscale(1);opacity:.55}
+.btn:active{transform:translateY(3px)}
+.link{border:0;background:none;color:#fff;text-shadow:0 2px 4px #000;font:800 16px system-ui;text-decoration:underline;padding:8px}
+h4{font:900 13px system-ui;letter-spacing:2px;color:#cdbff0;margin:8px 0 6px}
+.chip{border:2px solid #ffffff33;border-radius:14px;background:#1f1240;padding:8px 14px;font:900 17px system-ui}.chip.on{background:#ff3fa4;border-color:#fff}
+/* início */
+#home{justify-content:space-between}
+#home .bottom{display:flex;flex-direction:column;gap:10px}
+.who{display:flex;gap:10px;align-items:center}
+#hAv{width:52px;height:52px;flex-shrink:0;border-radius:50%;border:3px solid #fff;font:900 24px system-ui;color:#1a0d33}
+#hNome{flex:1;min-width:0;border:2px solid #ffffff33;background:#1f1240;border-radius:16px;padding:12px;font:900 20px system-ui;outline:none}
+#goPick{border:2px solid #ffffff33;background:#1f1240;border-radius:16px;padding:10px;font:800 14px system-ui;white-space:nowrap}
+.bots{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:800 14px system-ui;color:#cdbff0}
+.join{display:flex;gap:8px}.join input{width:120px;border:2px solid #ffffff33;background:#1f1240;border-radius:16px;font:900 22px system-ui;text-align:center;letter-spacing:5px;text-transform:uppercase;outline:none}.join .btn{flex:1}
+/* personagem */
+#pick{justify-content:flex-end}
+#pkNome{text-align:center;font:900 18px system-ui;text-shadow:0 2px 6px #000;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ch{border:3px solid #ffffff22;border-radius:14px;background:#1f1240;padding:5px 2px;font:800 12px system-ui;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ch span{width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center;font:900 16px system-ui;color:#1a0d33;border:2px solid #fff}.ch.on{border-color:#ffd84a;background:#3b1d7a}
+.cores{display:flex;flex-wrap:wrap;gap:7px}.cor{width:28px;height:28px;border-radius:50%;border:3px solid #1a0b3a;box-shadow:0 0 0 2px #ffffff33}.cor.on{box-shadow:0 0 0 3px #fff}
+.accs{display:flex;flex-wrap:wrap;gap:6px}.acc{border:2px solid #ffffff33;border-radius:12px;background:#1f1240;padding:6px 9px;font:800 13px system-ui}.acc.on{background:#ff3fa4;border-color:#fff}
+#pkOk{margin-top:10px}
+/* sala */
+#lobby{justify-content:space-between}
+.code{text-align:center}.code small{font:800 13px system-ui;letter-spacing:3px;color:#cdbff0}#lCode{display:block;font:900 64px/1 system-ui;letter-spacing:10px;color:#ffd84a;text-shadow:0 5px 0 #8f5a00}
+#lList{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:30vh;overflow:auto;margin:8px 0}
+.pl{display:flex;align-items:center;gap:8px;background:#ffffff12;border-radius:14px;padding:5px 8px;font:800 15px system-ui;min-width:0}.pl b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl.off{opacity:.5}
+.av{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font:900 14px system-ui;color:#1a0d33;border:2px solid #fff}
+.x{border:0;background:#ff3b6b55;border-radius:10px;width:28px;height:28px;font:900 14px system-ui}
+.row{display:flex;gap:8px}.row .btn{flex:1;font-size:17px;padding:12px}
+#lGuest p{text-align:center;font:800 16px system-ui;color:#e2d6ff;margin:6px 0}
+/* jogo */
+#hud{justify-content:space-between}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#hRound{font:italic 900 26px system-ui;text-shadow:0 3px 0 #6a1446,0 6px 12px #0008}#hLeft,#hMoedas{display:inline-block;font:900 14px system-ui;background:rgba(20,8,48,.7);border-radius:12px;padding:5px 10px;margin-top:4px}
+#hSair{border:0;background:rgba(20,8,48,.7);border-radius:12px;width:38px;height:38px;font:900 18px system-ui}
+#hRing{--p:1;position:fixed;right:14px;top:max(58px,calc(env(safe-area-inset-top) + 46px));width:74px;height:74px;border-radius:50%;background:conic-gradient(#ffd84a calc(var(--p)*360deg),#ffffff22 0);display:grid;place-items:center;pointer-events:none}
+#hRing::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#1a0d33}#hTimer{position:relative;font:900 34px system-ui}
+#touch{position:fixed;inset:0;touch-action:none;pointer-events:auto;background:transparent}
+#hud .top,#hud .htop,#aim,#hWait{position:relative;z-index:2}
+#aim{display:flex;flex-direction:column;gap:8px}#aim p{text-align:center;font:900 16px/1.25 system-ui;text-shadow:0 2px 6px #000}
+.pow{height:24px;border-radius:12px;background:#2a1650cc;overflow:hidden;position:relative}.pow i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7dff6b,#ffd84a,#ff3b3b)}
+.pow b{position:absolute;inset:0;display:grid;place-items:center;font:900 14px system-ui;text-shadow:0 2px 0 #000}
+#hWait{text-align:center;font:900 17px system-ui;background:rgba(20,8,48,.8);border-radius:16px;padding:12px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;font:900 12px system-ui;background:rgba(20,8,48,.78);border:2px solid #fff;border-radius:10px;padding:1px 7px;white-space:nowrap}#labels span.eu{font-size:14px;background:#ff3fa4}
+#banner{position:fixed;left:0;right:0;top:30%;text-align:center;opacity:0;pointer-events:none;z-index:3}#banner.on{animation:ban 1.5s ease-out forwards}
+#banner b{display:block;font:italic 900 40px system-ui;text-shadow:0 4px 0 #6a1446,0 8px 16px #000a}#banner small{font:900 17px system-ui;color:#ffd84a;text-shadow:0 2px 0 #000}
+@keyframes ban{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#feed{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#ff3fa4;font:900 18px system-ui;padding:8px 18px;border-radius:20px;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none;z-index:3}#feed.on{opacity:1}
+.cd{position:fixed;inset:0;display:grid;place-items:center;font:italic 900 140px system-ui;color:#ffd84a;text-shadow:0 8px 0 #8f5a00,0 18px 30px #000a;pointer-events:none;z-index:8}
+.cd.anim{animation:cdn .8s ease-out}.cd.go{color:#7dff6b;text-shadow:0 8px 0 #2a8a1f}@keyframes cdn{0%{transform:scale(2);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+#intro,#res{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:6;text-align:center;pointer-events:auto}
+#intro .logo{font-size:38px;margin:4px 0 10px}#intro li{text-align:left;font:800 15px/1.35 system-ui;color:#e2d6ff;margin:6px 0 6px 20px}
+.bar{height:8px;border-radius:6px;background:#ffffff22;margin:10px 0;overflow:hidden}#iBar{height:100%;background:#ffd84a;width:100%}
+#res h2{font:italic 900 34px system-ui;color:#ffd84a;text-shadow:0 4px 0 #8f5a00}#rMeu{font:900 18px system-ui;margin:4px 0 8px}
+.rr{display:grid;grid-template-columns:34px 30px 1fr auto;gap:8px;align-items:center;text-align:left;padding:5px 8px;border-radius:12px;background:#ffffff0d;margin-top:4px;font:900 16px system-ui}.rr.me{background:rgba(255,63,164,.35)}
+.rr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr strong{color:#ffd84a}
+#res .btn{margin-top:10px}#rWait{font:800 15px system-ui;color:#cdbff0;margin-top:10px}
+#net{position:fixed;left:0;right:0;top:0;background:#ff3b6b;text-align:center;font:900 14px system-ui;padding:6px;z-index:9}
+#toast{position:fixed;left:16px;right:16px;bottom:120px;background:#ff3b6b;text-align:center;font:900 16px system-ui;padding:12px;border-radius:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="labels" hidden></div>
+<div id="net" hidden></div>
+
+<section class="scr" id="home">
+ <div><div class="logo">POP <i>PARTY</i></div><p style="text-align:center;font:900 13px system-ui;letter-spacing:4px;color:#ffd84a;margin-top:6px">REI DA ARENA</p></div>
+ <div class="bottom">
+  <div class="glass"><div class="who"><button id="hAv"></button><input id="hNome" maxlength="14" placeholder="Seu nome" autocomplete="off"><button id="goPick">🎨 <span id="hChar"></span></button></div></div>
+  <div class="glass"><div class="bots">Jogadores virtuais: <span id="nbots" style="display:flex;gap:6px"></span></div>
+   <button class="btn" id="goLocal" style="margin-top:10px">🤖 Jogar contra virtuais</button></div>
+  <div class="glass"><button class="btn alt" id="goCriar">👊 Criar sala para amigos</button>
+   <div class="join" style="margin-top:10px"><input id="hCode" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="btn" id="goEntrar">Entrar</button></div></div>
+  <button class="link" id="voltarRace">← Voltar para o Bike Pop Race</button>
+ </div>
+</section>
+
+<section class="scr" id="pick" hidden>
+ <div id="pkNome"></div>
+ <div class="glass"><h4>PERSONAGEM</h4><div class="grid" id="pkChars"></div><h4>COR</h4><div class="cores" id="pkCores"></div><h4>ACESSÓRIO</h4><div class="accs" id="pkAcc"></div>
+  <button class="btn" id="pkOk">Pronto</button></div>
+</section>
+
+<section class="scr" id="lobby" hidden>
+ <div class="glass code"><small>CÓDIGO DA SALA</small><b id="lCode">––––</b><button class="btn alt" id="lShare" style="margin-top:10px">📲 Chamar amigos pelo WhatsApp</button></div>
+ <div class="glass"><h4 style="margin-top:0">JOGADORES <span id="lCount" style="float:right;color:#ffd84a"></span></h4><div id="lList"></div>
+  <div id="lHost"><div class="row"><button class="btn alt" id="lAdd">🤖 + Virtual</button><button class="btn alt" id="lDel">🤖 − Virtual</button></div><button class="btn" id="lStart" style="margin-top:10px">▶ Começar</button></div>
+  <div id="lGuest"><p>✅ Você está pronto! Quem criou a sala começa a partida.</p></div>
+  <div class="row" style="justify-content:space-between"><button class="link" id="lPick">🎨 Trocar personagem</button><button class="link" id="lSair">Sair</button></div></div>
+</section>
+
+<section class="scr" id="hud" hidden>
+ <div id="touch"></div>
+ <div class="htop"><div><b id="hRound">RODADA 1</b><br><span id="hLeft"></span> <span id="hMoedas"></span></div><button id="hSair">✕</button></div>
+ <div id="hRing" hidden><b id="hTimer">5</b></div>
+ <div id="bottomHud" style="position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;gap:8px">
+  <div id="hWait" hidden></div>
+  <div id="aim" hidden style="pointer-events:none"><p>Encoste na tela, <b>puxe para trás</b> e solte</p><div class="pow"><i id="powV"></i><b id="powT">força</b></div><button class="btn" id="aimOk" disabled style="pointer-events:auto">Puxe para trás e solte</button></div>
+ </div>
+ <div id="intro" class="glass" hidden><small style="font:900 12px system-ui;letter-spacing:4px;color:#ff9ad5">MINIGAME</small><div class="logo">REI DA <i>ARENA</i></div>
+  <ol><li>Empurre os outros para fora da plataforma. O último que ficar é o rei!</li><li>Encoste na tela, puxe para trás (estilingue) e solte. Mais longe = mais força.</li><li>5 segundos para mirar. Todos lançam juntos e a arena encolhe a cada rodada.</li></ol>
+  <div class="bar"><div id="iBar"></div></div><button class="btn" id="iGo">▶ Começar agora</button></div>
+ <div id="res" class="glass" hidden><h2>👑 REI DA ARENA</h2><div id="rMeu"></div><div id="rList"></div>
+  <button class="btn" id="rAgain">🔁 Jogar de novo</button><p id="rWait">Aguarde quem criou a sala…</p><button class="link" id="rSair">Sair</button></div>
+</section>
+<div id="feed"></div><div id="banner"></div>
+<div class="cd" id="cd" hidden>3</div>
+<div id="toast"></div>
+<script>/*BUNDLE*/</script>
+</body></html>

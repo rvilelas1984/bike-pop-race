@@ -26,6 +26,7 @@ jobs:
           node tests/party-server.mjs > test-output/party-server.log 2>&1 &
           sleep 1
           node tests/party-browser.cjs
+          node tests/party-jogo.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
