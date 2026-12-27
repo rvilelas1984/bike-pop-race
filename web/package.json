@@ -1,0 +1,12 @@
+{
+  "name": "bike-pop-race-web",
+  "private": true,
+  "description": "Bike Pop Race: jogo 3D de celular (gera app/src/main/assets/index.html)",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

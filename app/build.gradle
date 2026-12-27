@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+// Assinatura fixa: todo APK novo instala por cima do anterior (sem perder recordes).
+// Usa os secrets RACE_KEYSTORE_* se existirem; senão, a chave do jogo que fica no repositório (app/bike-pop-race.keystore).
+def ksPath = System.getenv('RACE_KEYSTORE_PATH') ?: 'bike-pop-race.keystore'
+def ksPass = System.getenv('RACE_KEYSTORE_PASSWORD') ?: 'bikepoprace'
+def ksAlias = System.getenv('RACE_KEY_ALIAS') ?: 'race'
+def ksKeyPass = System.getenv('RACE_KEY_PASSWORD') ?: 'bikepoprace'
+android {
+ namespace 'br.com.bikepop.race'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'br.com.bikepop.race'
+  minSdk 24
+  targetSdk 35
+  versionCode buildNumber
+  versionName "1." + buildNumber
+ }
+ signingConfigs { race { storeFile file(ksPath); storePassword ksPass; keyAlias ksAlias; keyPassword ksKeyPass } }
+ buildTypes {
+  debug { signingConfig signingConfigs.race }
+  release { signingConfig signingConfigs.race; minifyEnabled false }
+ }
+ androidResources { noCompress += ['html'] }
+}

@@ -1,0 +1,56 @@
+name: Build Bike Pop Race APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build game page (three.js + ciclistas 3D)
+        run: |
+          cd web && npm ci && node build.mjs
+      - name: Browser test (bots + sala com dois celulares)
+        run: |
+          npm install --no-save ws@8.18.3 playwright@1.62.1
+          npx playwright install chromium
+          mkdir -p test-output
+          node tests/room-server.mjs > test-output/rooms.log 2>&1 &
+          sleep 1
+          node tests/game-browser.cjs
+      - name: Build APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify APK
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package:|^launchable-activity"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate SHA-256 digest|Verified'
+          unzip -l "$APK" | grep assets/index.html
+          cp "$APK" bike-pop-race.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bike-pop-race-apk
+          path: |
+            bike-pop-race.apk
+            test-output/
+      - name: Publish release
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "bike-pop-race-${GITHUB_RUN_NUMBER}" bike-pop-race.apk \
+            --title "Bike Pop Race ${GITHUB_RUN_NUMBER}" \
+            --notes "APK do jogo Bike Pop Race (versão 1.${GITHUB_RUN_NUMBER}). Instale por cima da versão anterior: os recordes continuam."

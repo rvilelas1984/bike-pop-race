@@ -1,0 +1,6 @@
+{
+  "name": "bike-pop-race",
+  "private": true,
+  "scripts": { "build": "cd web && node build.mjs", "test": "node tests/game-browser.cjs" },
+  "devDependencies": { "ws": "8.18.3" }
+}
