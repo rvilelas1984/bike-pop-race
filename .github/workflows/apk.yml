@@ -35,6 +35,7 @@ jobs:
           node tests/room-server.mjs > test-output/rooms.log 2>&1 &
           sleep 1
           node tests/game-browser.cjs
+          node tests/forca-browser.cjs
       - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify APK
