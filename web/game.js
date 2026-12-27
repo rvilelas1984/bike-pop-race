@@ -207,7 +207,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ===== Simulação =====
 let autoT=0;
-function step(dt){
+function step(dt){if(sim.game==='forca')return stepForca(dt);
  if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);if(sim.at)sim.cd=(sim.at-srvNow())/1000;else sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed('🚦 VALENDO! Alterne os polegares')}return}
  if(sim.phase!=='race'&&sim.phase!=='done')return;
  const now=performance.now()/1000;if(sim.phase==='race'){sim.t=sim.at?Math.max(sim.t,(srvNow()-sim.at)/1000):sim.t+dt;
@@ -251,7 +251,7 @@ const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,40).rotateX(-Math.PI/2)
 function placeRider(r){centerAt(r.dist,fr);const o=laneOff(r.lane);const g=r.mesh;g.position.copy(fr.p).addScaledVector(fr.n,o);g.position.y=.06+Math.max(0,o+TW/2)*Math.tan(fr.bank);
  side.crossVectors(UP,fr.t).normalize();const up=V(0,0,0).crossVectors(fr.t,side);rot.makeBasis(side,up,fr.t);g.quaternion.setFromRotationMatrix(rot);g.rotateZ(-fr.bank*.9)}
 let camK='grid',camT=0;
-function updateScene(dt){placeFinish();const m=new THREE.Matrix4(),s=V(1,1,1);let bi=0;
+function updateScene(dt){if(sim.game==='forca')return sceneForca(dt);placeFinish();const m=new THREE.Matrix4(),s=V(1,1,1);let bi=0;
  for(const r of riders){placeRider(r);const dc=r.mesh.position.distanceTo(camera.position);r.mesh.visible=dc<QS[qi].ride;
   if(r.mesh.visible)posePop(r.mesh,r.pedal,dc<30);
   if(bi<16&&r.mesh.visible&&!(sunL.castShadow&&dc<14)){m.compose(V(r.mesh.position.x,r.mesh.position.y+.04,r.mesh.position.z),r.mesh.quaternion,s);blobs.setMatrixAt(bi++,m)}}
@@ -273,7 +273,7 @@ function updateScene(dt){placeFinish();const m=new THREE.Matrix4(),s=V(1,1,1);le
 // ===== HUD =====
 const lbls=[];for(let i=0;i<6;i++){const d=document.createElement('div');d.className='lbl';$('labels').appendChild(d);lbls.push(d)}
 const pv=V(0,0,0);
-function hud(){if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;const o=ordered(),pos=o.indexOf(player)+1;
+function hud(){if(sim.game==='forca')return hudForca();if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;const o=ordered(),pos=o.indexOf(player)+1;
  $('hPos').innerHTML=pos+'<small>º/'+riders.length+'</small>';
  if(sim.mode==='distance'){$('hMain').textContent=fmtM(Math.min(sim.goal,player.dist))+' / '+fmtM(sim.goal)+' m';$('hBar').style.width=Math.max(0,Math.min(100,player.dist/sim.goal*100))+'%';$('hSub').textContent='⏱ '+fmtT(sim.t)}
  else{const left=Math.max(0,sim.dur-sim.t);$('hMain').textContent=fmtT(left);$('hBar').style.width=Math.min(100,sim.t/sim.dur*100)+'%';$('hSub').textContent=fmtM(player.dist)+' m'}
@@ -307,7 +307,7 @@ function finish(){const o=ordered(),pos=o.indexOf(player)+1;const key=sim.mode==
   $('again').textContent=NET.room?'🔁 Revanche (voltar à sala)':'🔁 Correr de novo';show('result')},1800);if(NET.room&&NET.host===NET.you)netRaw({type:'end'})}
 
 // ===== Telas =====
-function show(id){for(const s of document.querySelectorAll('.scr'))s.hidden=s.id!==id;$('hud').hidden=id!=='race';$('pads').hidden=id!=='race';$('labels').hidden=id!=='race'}
+function show(id){$('wrap').classList.toggle('forca',sim.game==='forca');for(const s of document.querySelectorAll('.scr'))s.hidden=s.id!==id;$('hud').hidden=id!=='race';$('pads').hidden=id!=='race';$('labels').hidden=id!=='race'}
 function paintMenu(){$('nm').value=me.name;document.querySelectorAll('[data-sex]').forEach(b=>b.classList.toggle('on',b.dataset.sex===me.sex));
  const m=$('modes');m.innerHTML=CFG.sprints.map(g=>`<button data-goal="${g}" class="chip ${sim.mode==='distance'&&sim.goal===g?'on':''}">🏁 ${g>=1000?g/1000+' km':g+' m'}</button>`).join('')+CFG.tempos.map(d=>`<button data-dur="${d}" class="chip ${sim.mode==='time'&&sim.dur===d?'on':''}">⏱ ${d} s</button>`).join('');
  $('nb').innerHTML=CFG.bots.map(n=>`<button data-bots="${n}" class="chip ${sim.bots===n?'on':''}">${n?n+' bots':'Sem bots'}</button>`).join('');
@@ -349,21 +349,127 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.id==='goBots'){netClose();setupRace()}
  if(b.id==='goParty'){netClose();location.href='party.html'}
  if(b.id==='abrirRace'){location.hash='race'}
- if(b.id==='toJogos'){history.length>1&&location.hash==='#race'?history.back():(location.hash='')}
+ if(b.id==='abrirForca'){location.hash='forca'}
+ if(b.id==='fJogar'){netClose();setupForca()}
+ if(d.nivel){forca.nivel=d.nivel;store.set('forca_nivel',forca.nivel)}
+ if(b.id==='toJogos'||b.id==='fToJogos'){history.length>1&&location.hash.length>1?history.back():(location.hash='')}
  if(b.id==='goRoom')openRoom(newCode(),true);
  if(b.id==='goJoin'){const c=$('jc').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{4}$/.test(c)){$('jc').classList.add('bad');return}$('jc').classList.remove('bad');openRoom(c,false)}
  if(b.id==='rShare'){const txt='🚴 Bora correr no Bike Pop Race? Abra o jogo, toque em Entrar e digite o código da sala: '+NET.room;
   if(window.BikePopRace)window.BikePopRace.share(txt);else if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}
  if(b.id==='rStart')netRaw({type:'start'});
+ if(b.id==='toMenu'&&sim.game==='forca'){sairForca();return}
+ if(b.id==='again'&&sim.game==='forca'){setupForca();return}
  if(b.id==='rBack'||b.id==='toMenu'){netClose();sim.phase='menu';for(const r of riders)scene.remove(r.mesh);riders=[];player=null;menuScene();show('menu')}
  if(b.id==='again'){if(NET.room&&NET.ws){show('room');paintRoom()}else if(NET.room)openRoom(NET.room,false);else setupRace()}
  if(b.id==='quit'){sim.phase='done';finish()}
- paintMenu()});
+ paintMenu();paintForcaMenu()});
 $('nm').addEventListener('input',e=>{me.name=e.target.value.slice(0,18);store.set('name',me.name)});
 $('jc').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)});
 // Fundo do menu: o seu ciclista pedalando devagar na reta.
 function menuScene(){for(const r of riders)scene.remove(r.mesh);riders=[newRider({full:me.name||'Você',sex:me.sex,kind:'me',kit:'verm'},2)];player=riders[0];player.dist=40;player.kmh=14;player.rpm=60}
 let menuSex=me.sex;
+
+// ===== BIKE DE FORÇA (cabo de guerra) =====
+// Duas bikes de costas, ligadas por um cabo, na reta do autódromo. Cada uma pedala para longe do centro.
+// A força de cada lado é a cadência dos polegares (toques por segundo). Vence quem puxar a bike do outro
+// inteira para o seu lado da linha do centro. Tudo ajustável em FORCA.
+const FORCA={
+ s0:110,              // onde fica a linha do centro na reta principal (metros da largada)
+ dist:3,              // distância de cada bike até a linha do centro no começo (m)
+ bike:.95,            // meia bike (m): vence quando a bike do outro passa inteira da linha
+ ganho:.34,           // quanto 1 toque/s de vantagem acelera o cabo
+ freio:1.7,           // atrito do cabo (maior = mais "pesado")
+ tempo:60,            // s; no fim do tempo vence quem estiver puxando mais longe
+ camAltura:6.8,camLonge:8.6,camLado:1.8,camOlha:1.2,  // câmera
+ niveis:{facil:{n:'Fácil',tps:5.2},medio:{n:'Médio',tps:7.2},dificil:{n:'Difícil',tps:9.2}},
+ bot:{onda:.10,arrancada:.28,arrancadaCada:6.5,arrancadaDura:1.2,cansa:.08}};
+const forca={nivel:store.get('forca_nivel','medio'),pos:0,v:0,t:0,bot:null,botTps:0,lider:0,res:null};
+const FX=()=>{centerAt(FORCA.s0,fr);return fr.p.x};
+// Cabo (corda trançada), nó vermelho no meio, linha do centro e as duas metades da pista
+const cabo=new THREE.Group();
+{const tex=canvasTex(64,16,(x,w,h)=>{x.fillStyle='#e9d6a8';x.fillRect(0,0,w,h);x.strokeStyle='#a8875a';x.lineWidth=3;for(let i=-2;i<10;i++){x.beginPath();x.moveTo(i*8,0);x.lineTo(i*8+12,h);x.stroke()}},true);tex.repeat.set(20,1);
+ const corda=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,10,1,true).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({map:tex}));corda.castShadow=true;cabo.add(corda);cabo.userData.corda=corda;
+ const no=new THREE.Mesh(new THREE.BoxGeometry(.16,.5,.16),new THREE.MeshLambertMaterial({color:0xff2d55,emissive:0x550015}));no.position.y=-.22;cabo.add(no);cabo.userData.no=no;
+ cabo.visible=false;scene.add(cabo)}
+const arenaF=new THREE.Group();
+{centerAt(FORCA.s0,fr);const x=fr.p.x,z=R;
+ const linha=new THREE.Mesh(new THREE.PlaneGeometry(.45,TW).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd24a}));linha.position.set(x,.05,z);arenaF.add(linha);
+ const lado=(c,dx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(9,TW).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.22,depthWrite:false}));m.position.set(x+dx,.045,z);arenaF.add(m)};
+ lado(0xff3fa4,-4.7);lado(0x35c8ff,4.7);
+ const placa=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#ffd24a';c.fillRect(0,0,w,h);c.fillStyle='#1a1030';c.font='900 70px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('CENTRO',w/2,h/2+4)});
+ for(const zz of [z-TW/2-1.6,z+TW/2+1.6]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,2.6,.18),lam(0xe9e4ff));p.position.set(x,1.3,zz);arenaF.add(p);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:placa,side:THREE.DoubleSide}));b.position.set(x,2.8,zz);b.rotation.y=-Math.PI/2;arenaF.add(b)}
+ arenaF.visible=false;scene.add(arenaF)}
+function setupForca(){for(const r of riders)scene.remove(r.mesh);riders=[];sim.game='forca';
+ const nv=FORCA.niveis[forca.nivel]||FORCA.niveis.medio,nome=BOT_NAMES[Math.random()*BOT_NAMES.length|0];
+ player=newRider({full:me.name||'Você',sex:me.sex,kind:'me',kit:'verm'},0);
+ forca.bot=newRider({full:nome+' 🤖',sex:FEM.has(nome.split(' ')[0])?'f':'m',kind:'bot',kit:'azul'},1);forca.bot.hue=.0;riders=[player,forca.bot];
+ Object.assign(forca,{pos:0,v:0,t:0,botTps:0,lider:0,res:null,ph:Math.random()*9,tps:nv.tps,nome:nv.n});
+ tpsEma=0;lastTap=0;sameRun=0;lastSide='';Object.assign(sim,{phase:'countdown',cd:3.99,t:0,done:0,endT:0,at:null});
+ cabo.visible=arenaF.visible=true;finishLine.visible=false;show('race');feed('')}
+function sairForca(){sim.game=null;sim.phase='menu';cabo.visible=arenaF.visible=false;finishAt=null;menuScene();paintForcaMenu();show('forcaMenu')}
+function botForca(t){const b=FORCA.bot;let f=forca.tps*(1+b.onda*Math.sin(t*.9+forca.ph)+b.onda*.6*Math.sin(t*2.3+forca.ph*2));
+ if((t+forca.ph)%b.arrancadaCada<b.arrancadaDura&&t>2)f*=1+b.arrancada;if(t>15)f*=1-b.cansa;return t<1.2?f*t/1.2:f}
+function stepForca(dt){const now=performance.now()/1000;
+ if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed('💪 PUXA! Alterne os polegares')}return}
+ if(sim.phase==='race'){sim.t+=dt;forca.t=sim.t;
+  if(autoPedal){autoT+=dt;const rate=+QP.get('auto')||8.5;while(autoT>1/rate){autoT-=1/rate;tap(lastSide==='L'?'R':'L')}tpsEma=rate}
+  const eu=cadence(now);player.tps=eu;forca.botTps=botForca(sim.t);
+  forca.v+=((eu-forca.botTps)*FORCA.ganho-forca.v*FORCA.freio)*dt;forca.pos+=forca.v*dt;
+  const lim=FORCA.dist+FORCA.bike,lider=Math.sign(Math.round(forca.pos*3));
+  if(lider!==forca.lider&&lider){forca.lider=lider;feed(lider>0?'🔥 Você está puxando!':'😬 Ele está puxando! Mais rápido!');if(CFG.vibrar&&navigator.vibrate)try{navigator.vibrate(lider>0?30:[40,40,40])}catch(e){}}
+  if(forca.pos>=lim||forca.pos<=-lim||sim.t>=FORCA.tempo){forca.res=forca.pos>0?'win':'lose';forca.pos=Math.max(-lim,Math.min(lim,forca.pos));sim.phase='done';sim.endT=0;fimForca()}}
+ else if(sim.phase==='done'){sim.endT+=dt;forca.v*=.9;if(forca.res==='win')forca.pos+=dt*.6;else forca.pos-=dt*.6}
+ // pedaladas: você gira pelos toques; o bot pela força dele; quem perde é arrastado para trás
+ if(player.pedalT!=null){player.pedal+=(player.pedalT-player.pedal)*Math.min(1,dt*14);if(player.pedalT-player.pedal>Math.PI*2)player.pedal=player.pedalT-Math.PI*2}
+ const vb=sim.phase==='done'?(forca.res==='win'?0:6):forca.botTps;forca.bot.pedal+=vb*Math.PI*dt;
+ if(sim.phase==='done'&&forca.res==='lose'){player.pedalT=null;player.pedal+=dt*3}
+ if(wrongT>0)wrongT-=dt}
+function fimForca(){const won=forca.res==='win';beep(won?1200:300);
+ const key='forca_pb_'+forca.nivel,pb=store.get(key,null),better=won&&(pb==null||sim.t<pb);if(better)store.set(key,sim.t);
+ feed(won?'🏆 Você puxou '+forca.bot.name+' até o centro!':'💥 '+forca.bot.name+' te puxou até o centro');
+ setTimeout(()=>{$('resT').textContent=won?'🏆 VITÓRIA!':'DERROTA';$('resS').textContent='Bike de Força · bot '+forca.nome;
+  const d=Math.abs(forca.pos).toFixed(1).replace('.',',');
+  $('resList').innerHTML=`<p class="me"><b>${won?'1º':'2º'}</b><span><i style="background:${COLORS[0]}"></i>Você</span><em>${won?fmtT(sim.t):'—'}</em></p><p><b>${won?'2º':'1º'}</b><span><i style="background:${COLORS[1]}"></i>${escH(forca.bot.name)}</span><em>${won?'—':fmtT(sim.t)}</em></p>`;
+  $('resPb').textContent=better?'⭐ Vitória mais rápida no '+forca.nome+': '+fmtT(sim.t):pb!=null?'Sua vitória mais rápida no '+forca.nome+': '+fmtT(pb):won?'':'Dica: alterne os polegares sem parar, o mais rápido que conseguir';
+  $('again').textContent='🔁 Jogar de novo';show('result')},2200)}
+const camF=V(0,0,0),lookF=V(0,0,0);
+function placeF(r,x,dir){const g=r.mesh;g.position.set(x,.06,R);g.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,0);g.visible=true}
+function sceneForca(dt){const x0=FX(),d=FORCA.dist,pX=x0-d-forca.pos,bX=x0+d-forca.pos;
+ if(player)placeF(player,pX,-1);if(forca.bot)placeF(forca.bot,bX,1);
+ for(const r of riders)posePop(r.mesh,r.pedal,true);blobs.count=0;
+ // cabo do selim de uma bike ao selim da outra (balança um pouco com a força)
+ const a=V(pX+.62,.95,R),b=V(bX-.62,.95,R),c=cabo.userData.corda;cabo.position.copy(a).add(b).multiplyScalar(.5);c.scale.set(a.distanceTo(b),1,1);
+ const sway=sim.phase==='race'?Math.sin(performance.now()/90)*.02*Math.min(1,Math.abs(forca.v)*3):0;cabo.position.y+=sway;
+ cabo.userData.no.position.x=0;ring.position.set(pX,.12,R);
+ const jump=sim.phase==='done'||(sim.phase==='race'&&Math.abs(forca.pos)>1.5);for(const st of stands)st.userData.crowd.position.y=jump?Math.abs(Math.sin(performance.now()/160))*.25:0;
+ sunL.target.position.set(x0,0,R);sunL.position.set(x0,0,R).addScaledVector(SHDIR,60);
+ // câmera: alta, do lado de dentro da pista, olhando as duas bikes e a torcida ao fundo
+ const k=sim.phase==='done'?Math.min(1,sim.endT/2):0;
+ // de frente para você: você pedala na direção da tela; o cabo e o adversário ficam atrás, depois da linha do centro
+ camF.set(pX-FORCA.camLonge-k*1.5,FORCA.camAltura+k,R-FORCA.camLado-k*2);lookF.set(pX+FORCA.camOlha,.4,R);
+ camPos.lerp(camF,Math.min(1,dt*3));if(camPos.distanceTo(camF)>40)camPos.copy(camF);camera.position.copy(camPos);camera.lookAt(lookF);
+ if(Math.abs(camera.fov-50)>.1){camera.fov=50;camera.updateProjectionMatrix()}}
+function hudForca(){if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;
+ const lim=FORCA.dist+FORCA.bike,p=Math.max(-1,Math.min(1,forca.pos/lim));
+ $('fNo').style.left=(50+p*50)+'%';$('fFill').style.left=p<0?(50+p*50)+'%':'50%';$('fFill').style.width=Math.abs(p*50)+'%';$('fFill').className=p>=0?'me':'bot';
+ $('fBot').textContent=forca.bot?forca.bot.name:'Bot';$('fTempo').textContent=fmtT(Math.max(0,FORCA.tempo-sim.t));
+ const mx=12;$('fEu').style.width=Math.min(100,(player.tps||0)/mx*100)+'%';$('fEle').style.width=Math.min(100,forca.botTps/mx*100)+'%';
+ // nomes sobre as duas bikes
+ [player,forca.bot].forEach((r,i)=>{const el=lbls[i];if(!r){el.style.display='none';return}pv.copy(r.mesh.position);pv.y+=1.95;pv.project(camera);
+  const t=r===player?'VOCÊ':escH(r.name);if(el._t!==t){el.innerHTML=`<i style="background:${r.color}"></i>${t}`;el._t=t}
+  el.className='lbl '+(r===player?'me':'bot');el.style.display='block';el.style.transform=`translate(${(pv.x+1)/2*W}px,${(1-pv.y)/2*H}px) translate(-50%,-100%)`});
+ for(let i=2;i<lbls.length;i++)lbls[i].style.display='none';
+ $('cd').hidden=sim.phase!=='countdown';if(sim.phase==='countdown')$('cdN').textContent=Math.max(1,Math.ceil(sim.cd));
+ $('warn').classList.toggle('on',wrongT>0&&sim.phase==='race');
+ const next=lastSide==='L'?'R':'L';$('padL').classList.toggle('next',sim.phase==='race'&&next==='L');$('padR').classList.toggle('next',sim.phase==='race'&&next==='R');
+ $('tip').hidden=!(sim.phase==='race'&&sim.t<4&&(player.tps||0)<3)}
+function paintForcaMenu(){if(!$('nmF'))return;$('nmF').value=me.name;document.querySelectorAll('[data-sexf]').forEach(b=>b.classList.toggle('on',b.dataset.sexf===me.sex));
+ document.querySelectorAll('[data-nivel]').forEach(b=>b.classList.toggle('on',b.dataset.nivel===forca.nivel));
+ const pb=store.get('forca_pb_'+forca.nivel,null);$('fPb').textContent=pb==null?'Ainda sem vitória nesse nível':'⭐ Vitória mais rápida: '+fmtT(pb)}
+$('nmF').addEventListener('input',e=>{me.name=e.target.value.slice(0,18);store.set('name',me.name)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sexf]');if(b){me.sex=b.dataset.sexf;store.set('sex',me.sex);paintForcaMenu()}});
 
 // ===== Som curto (sem arquivos) =====
 let actx=null;function beep(f){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.18);o.stop(actx.currentTime+.2)}catch(e){}}
@@ -380,6 +486,7 @@ function loop(now){const raw=Math.min(.25,(now-last)/1000);last=now;const dt=Mat
 camRef=camera;
 window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();telaInicial();requestAnimationFrame(loop)});
 // Tela inicial = lista de jogos; #race abre o menu do Bike Pop Race (o voltar do Android volta para a lista)
-function telaInicial(){if(sim.phase!=='menu'&&sim.phase)return;show(location.hash==='#race'||QP.get('room')||QP.get('sala')?'menu':'jogos')}
-addEventListener('hashchange',()=>{if(!$('menu').hidden||!$('jogos').hidden)show(location.hash==='#race'?'menu':'jogos')});
-window.__game={sim,riders:()=>riders,tap,step,setupRace,CFG,player:()=>player,NET,openRoom};
+const telaDoHash=()=>location.hash==='#race'||QP.get('room')||QP.get('sala')?'menu':location.hash==='#forca'?'forcaMenu':'jogos';
+function telaInicial(){if(sim.phase!=='menu'&&sim.phase)return;paintForcaMenu();show(telaDoHash())}
+addEventListener('hashchange',()=>{if(!$('menu').hidden||!$('jogos').hidden||!$('forcaMenu').hidden){paintForcaMenu();show(telaDoHash())}});
+window.__game={FORCA,forca,setupForca,sim,riders:()=>riders,tap,step,setupRace,CFG,player:()=>player,NET,openRoom};
