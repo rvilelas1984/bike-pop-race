@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const S=require('path').resolve(__dirname,'../test-output')+'/';require('fs').mkdirSync(S,{recursive:true});const rate=process.argv[2]||'9';
 const c=await b.newContext({...devices['Pixel 7']});const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));
-await p.goto('file:///home/user/bike-pop-race/app/src/main/assets/index.html?auto='+rate);await p.evaluate(()=>window.__ready);await p.waitForTimeout(800);await p.screenshot({path:S+'f-0hub.png'});
+await p.goto('file://'+require('path').resolve(__dirname,'../app/src/main/assets/index.html')+'?auto='+rate);await p.evaluate(()=>window.__ready);await p.waitForTimeout(800);await p.screenshot({path:S+'f-0hub.png'});
 await p.click('#abrirForca');await p.waitForTimeout(800);await p.screenshot({path:S+'f-1menu.png'});
 await p.click('[data-nivel=facil]');await p.click('#fJogar');await p.waitForTimeout(1500);await p.screenshot({path:S+'f-2cd.png'});
 await p.waitForFunction(()=>__game.sim.phase==='race',null,{timeout:10000});await p.waitForTimeout(4000);await p.screenshot({path:S+'f-3jogo.png'});
