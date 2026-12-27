@@ -36,6 +36,7 @@ jobs:
           sleep 1
           node tests/game-browser.cjs
           node tests/forca-browser.cjs
+          node tests/forca-sala.cjs
       - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify APK
