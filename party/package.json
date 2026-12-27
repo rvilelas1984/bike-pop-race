@@ -1,0 +1,8 @@
+{
+  "name": "pop-party",
+  "private": true,
+  "type": "module",
+  "description": "POP PARTY: jogo de festa (telão + celulares) do Studio Bike Pop",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0", "qrcode-generator": "1.4.4" }
+}

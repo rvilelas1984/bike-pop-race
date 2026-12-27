@@ -35,3 +35,30 @@ Jogo de celular (em pé, 9:16): você pedala tocando a tela com os polegares, **
 
 ## Assinatura do APK
 O APK é assinado sempre com a mesma chave do jogo (`app/bike-pop-race.keystore`), para as versões novas instalarem por cima. Para trocar por uma chave guardada nos *secrets* do GitHub, defina `RACE_KEYSTORE_PATH`, `RACE_KEYSTORE_PASSWORD`, `RACE_KEY_ALIAS` e `RACE_KEY_PASSWORD` no CI. Faça isso antes de mandar o jogo para outras pessoas: com uma chave nova, é preciso desinstalar a versão antiga.
+
+## POP PARTY (pasta `party/`)
+
+Jogo de festa para a aula: o **telão** mostra a sala e o jogo, cada aluno joga pelo **celular** (sem instalar nada: QR Code), e o **professor** controla pelo próprio celular.
+
+| Página | Endereço | Para quem |
+|---|---|---|
+| Telão (16:9) | `https://pop-party.renato-vilelas-personal.workers.dev/` | Box/projetor ou computador |
+| Celular (9:16) | `/j/CÓDIGO` (o QR Code do telão leva para lá) | Alunos |
+| Professor | `/prof/CÓDIGO#chave` (botão “Painel do professor” no telão) | Professor |
+
+### Como usar na aula
+1. Abra o endereço do telão no box/projetor e escolha **Minigames**.
+2. Os alunos apontam a câmera do celular para o QR Code, digitam o nome, escolhem o personagem e tocam em **Estou pronto!**
+3. (Opcional) No telão, toque em **Painel do professor** e escaneie com o **seu** celular para controlar de qualquer lugar.
+4. Complete a sala com jogadores virtuais se quiser e toque em **Começar Rei da Arena**.
+5. Em cada rodada, cada aluno puxa o dedo para trás no celular (estilingue), solta e confirma. Todos lançam juntos.
+6. No fim aparece o ranking com as moedas. **Jogar de novo** ou **Voltar para a sala**.
+
+Até 34 jogadores por sala (alunos + virtuais). Se o celular perder a conexão, ele volta sozinho como o mesmo jogador.
+
+### Desenvolvimento
+- `party/src/`: páginas (`tv.js`, `celular.js`, `prof.js`), personagens (`chars.js`), regras e física do Rei da Arena (`arena-rules.js`, usada pelo servidor) e o protótipo offline (`proto.js`).
+- `party/server/`: a sala ao vivo (`room.mjs`, um Durable Object da Cloudflare por código) e o Worker (`worker.mjs`).
+- `cd party && npm ci && node build.mjs` gera `party/dist/public/*.html` e `party/dist/worker.mjs`.
+- Teste local: `node tests/party-server.mjs` e abra `http://127.0.0.1:8798/`; `node --test party/server/party.test.mjs`; `node tests/party-browser.cjs`.
+- **Publicar**: o servidor roda no repositório `loja-pop` (que já publica na Cloudflare a cada merge). Rode `node party/build.mjs --loja <pasta do loja-pop>` e abra um PR lá com `games/pop-party/`.

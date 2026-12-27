@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3a">
+<title>POP PARTY</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:radial-gradient(circle at 50% 0,#5a1fa0,#1a0b3a 60%,#0b0418);color:#fff;font-family:system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+button,input{font-family:inherit;color:#fff}
+button{cursor:pointer}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));overflow-y:auto}
+.logo{font:italic 900 52px/0.95 system-ui;letter-spacing:-1px;text-align:center;text-shadow:0 2px 0 #ffd84a,0 4px 0 #ff3fa4,0 6px 0 #b81f74,0 8px 0 #6a1446,0 14px 20px #0008}
+.logo i{color:#35e0ff;font-style:inherit;text-shadow:0 2px 0 #b8f6ff,0 4px 0 #1a95c0,0 6px 0 #105a80,0 8px 0 #083050,0 14px 20px #0008}
+.btn{border:0;border-radius:22px;padding:18px;font:900 22px system-ui;color:#2a1050;background:linear-gradient(#ffe48b,#ffb900);box-shadow:0 6px 0 #a26f00;width:100%}
+.btn:disabled{filter:grayscale(1);opacity:.55}.btn.done{background:linear-gradient(#a8ff9a,#3fd15a);box-shadow:0 6px 0 #1f7a2f}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a26f00}
+/* entrar */
+#sJoin{justify-content:center;gap:18px}
+#sJoin .logo{font-size:64px;margin-bottom:10px}
+#sJoin label{font:800 16px system-ui;letter-spacing:2px;color:#cdbff0}
+#sJoin input{width:100%;margin-top:6px;border:3px solid #ffffff33;background:#1f1240;border-radius:18px;padding:16px;font:900 26px system-ui;outline:none}
+#sJoin input:focus{border-color:#ffd84a}#jCode{text-transform:uppercase;letter-spacing:12px;text-align:center}
+#jErr{color:#ff9a9a;font:800 16px system-ui;min-height:20px}
+/* personagem */
+#sPick{gap:6px}
+.top{display:flex;justify-content:space-between;align-items:center}.top .logo{font-size:30px}
+#coins{font:900 18px system-ui;background:#ffffff1a;border-radius:14px;padding:6px 12px}
+#prevBox{position:relative;height:22vh;min-height:130px;flex-shrink:0}#prev{width:100%;height:100%;display:block}
+#pkNome{font:900 22px system-ui;text-align:center}#pkDesc{font:700 15px system-ui;text-align:center;color:#cdbff0}
+#pkNomeEd{border:0;background:none;font-size:18px;margin-left:6px}
+h4{font:900 14px system-ui;letter-spacing:2px;color:#cdbff0;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ch{border:3px solid #ffffff22;border-radius:16px;background:#1f1240;padding:6px 2px;font:800 13px system-ui;display:flex;flex-direction:column;align-items:center;gap:3px}
+.ch span{width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;font:900 20px system-ui;color:#1a0d33;border:3px solid #fff}
+.ch.on{border-color:#ffd84a;background:#3b1d7a}
+.cores{display:flex;flex-wrap:wrap;gap:8px}.cor{width:30px;height:30px;border-radius:50%;border:3px solid #1a0b3a;box-shadow:0 0 0 2px #ffffff33}.cor.on{box-shadow:0 0 0 4px #fff}
+.accs{display:flex;flex-wrap:wrap;gap:6px}.acc{border:2px solid #ffffff33;border-radius:12px;background:#1f1240;padding:7px 9px;font:800 14px system-ui}.acc.on{background:#ff3fa4;border-color:#fff}
+#pkInfo{text-align:center;font:700 14px system-ui;color:#cdbff0;margin-top:2px}
+#pkOk{margin-top:auto;flex-shrink:0}
+/* espera */
+#sWait,#sEnd,#sFim{justify-content:center;align-items:center;text-align:center;gap:14px}
+#wIc,#eMedal{font-size:110px;animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-10px) scale(1.05)}}
+#wT,#ePos{font:italic 900 38px/1.1 system-ui;text-shadow:0 4px 0 #6a1446}#wS,#eTxt{font:800 20px/1.35 system-ui;color:#e2d6ff;max-width:320px}
+#ePrize{font:900 44px system-ui;color:#ffd84a;text-shadow:0 4px 0 #8f5a00}
+#sFim p{font:800 22px/1.4 system-ui}
+/* mira */
+#sAim{gap:10px;align-items:stretch}
+.ahead{display:flex;justify-content:space-between;align-items:center}#aRound{font:italic 900 28px system-ui}
+#aTimer{width:64px;height:64px;border-radius:50%;background:#ffd84a;color:#2a1050;display:grid;place-items:center;font:900 34px system-ui;box-shadow:0 5px 0 #a26f00}
+#sAim p{font:800 18px/1.3 system-ui;color:#e2d6ff;text-align:center}
+#pad{width:100%;aspect-ratio:1;max-width:58vh;margin:0 auto;border-radius:50%;background:radial-gradient(#1f1240,#0d0620);touch-action:none;display:block}
+.pow{height:28px;border-radius:14px;background:#2a1650;overflow:hidden;position:relative}.pow i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7dff6b,#ffd84a,#ff3b3b)}
+.pow b{position:absolute;inset:0;display:grid;place-items:center;font:900 16px system-ui;text-shadow:0 2px 0 #000}
+#aimOk{margin-top:auto}
+#net{position:fixed;left:0;right:0;top:0;background:#ff3b6b;text-align:center;font:900 15px system-ui;padding:6px;z-index:9}
+#toast{position:fixed;left:16px;right:16px;bottom:100px;background:#ff3b6b;text-align:center;font:900 18px system-ui;padding:14px;border-radius:18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+</style></head><body>
+<div id="net" hidden>Conectando…</div>
+
+<section class="scr" id="sJoin" hidden>
+ <div class="logo">POP <i>PARTY</i></div>
+ <form id="jForm">
+  <div id="jCodeRow"><label>CÓDIGO DA SALA (no telão)<input id="jCode" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text"></label></div><br>
+  <label>SEU NOME<input id="jName" maxlength="14" autocomplete="nickname" placeholder="Como quer aparecer"></label>
+  <p id="jErr"></p>
+  <button class="btn" type="submit">Entrar na festa 🎉</button>
+ </form>
+</section>
+
+<section class="scr" id="sPick" hidden>
+ <div class="top"><div class="logo">POP <i>PARTY</i></div><span id="coins">0 🪙</span></div>
+ <div id="prevBox"><canvas id="prev"></canvas></div>
+ <div id="pkNome"></div><div id="pkDesc"></div>
+ <h4>PERSONAGEM</h4><div class="grid" id="pkChars"></div>
+ <h4>COR</h4><div class="cores" id="pkCores"></div>
+ <h4>ACESSÓRIO</h4><div class="accs" id="pkAcc"></div>
+ <p id="pkInfo"></p>
+ <button class="btn" id="pkOk">Estou pronto!</button>
+ <button class="btn" id="pkNomeEd" style="background:none;box-shadow:none;color:#cdbff0;font-size:15px;padding:6px;text-decoration:underline">✏️ Trocar nome</button>
+</section>
+
+<section class="scr" id="sWait" hidden><div id="wIc">📺</div><div id="wT"></div><div id="wS"></div></section>
+
+<section class="scr" id="sAim" hidden>
+ <div class="ahead"><b id="aRound">Rodada 1</b><span id="aTimer">5</span></div>
+ <p>Encoste no mapa, <b>puxe para trás</b> e solte.<br>Você vai para o lado da seta (branco = você).</p>
+ <canvas id="pad" width="400" height="400"></canvas>
+ <div class="pow"><i id="powV"></i><b id="powT">força</b></div>
+ <button class="btn" id="aimOk" disabled>Puxe para trás e solte</button>
+</section>
+
+<section class="scr" id="sEnd" hidden><div id="eMedal">🎉</div><div id="ePos"></div><div id="eTxt"></div><div id="ePrize"></div><p style="color:#cdbff0;font-weight:800">Aguarde o professor para a próxima.</p></section>
+<section class="scr" id="sFim" hidden><div style="font-size:90px">🚪</div><p id="fimT"></p><button class="btn" id="fimBtn">Tentar de novo</button></section>
+<div id="toast"></div>
+<script>/*BUNDLE*/</script>
+</body></html>
