@@ -6,3 +6,5 @@ build/
 local.properties
 test-output/
 app/src/main/assets/index.html
+app/src/main/assets/party.html
+party/dist/

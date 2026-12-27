@@ -72,6 +72,9 @@ public class MainActivity extends Activity {
     }
   }
 
+  /** Voltar: do POP PARTY volta para o Bike Pop Race; no menu fecha o app. */
+  @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
   @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
   @Override protected void onPause() { super.onPause(); web.onPause(); }

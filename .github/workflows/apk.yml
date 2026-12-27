@@ -24,6 +24,9 @@ jobs:
       - name: Build game page (three.js + ciclistas 3D)
         run: |
           cd web && npm ci && node build.mjs
+      - name: Build POP PARTY page (party.html no APK)
+        run: |
+          cd party && npm ci && node build.mjs --app ../app/src/main/assets
       - name: Browser test (bots + sala com dois celulares)
         run: |
           npm install --no-save ws@8.18.3 playwright@1.62.1
@@ -40,6 +43,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^package:|^launchable-activity"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate SHA-256 digest|Verified'
           unzip -l "$APK" | grep assets/index.html
+          unzip -l "$APK" | grep assets/party.html
           cp "$APK" bike-pop-race.apk
       - uses: actions/upload-artifact@v4
         with:

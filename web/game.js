@@ -347,6 +347,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.sex){me.sex=d.sex;store.set('sex',me.sex)}
  if(d.goal){sim.mode='distance';sim.goal=Number(d.goal)}if(d.dur){sim.mode='time';sim.dur=Number(d.dur)}if(d.bots)sim.bots=Number(d.bots);
  if(b.id==='goBots'){netClose();setupRace()}
+ if(b.id==='goParty'){netClose();location.href='party.html'}
  if(b.id==='goRoom')openRoom(newCode(),true);
  if(b.id==='goJoin'){const c=$('jc').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{4}$/.test(c)){$('jc').classList.add('bad');return}$('jc').classList.remove('bad');openRoom(c,false)}
  if(b.id==='rShare'){const txt='🚴 Bora correr no Bike Pop Race? Abra o jogo, toque em Entrar e digite o código da sala: '+NET.room;

@@ -2,6 +2,8 @@
 // Quem conecta: o telão (role=tv), o painel do professor (role=prof) e os celulares dos alunos (role=player).
 // O telão cria a sala com uma chave secreta; só quem tem a chave (telão e professor) manda comandos.
 // O servidor é o juiz: guarda jogadores, roda a física do Rei da Arena e manda o resultado para todos.
+// Modo celular (app Bike Pop Race): não há telão. Um celular cria a sala (role=player&host=1&key=…), vira o
+// anfitrião (manda os comandos) e todos os celulares recebem a animação do lance para desenhar o 3D.
 // Sem banco: o estado vive na memória da sala.
 //
 // Cliente → servidor
@@ -11,7 +13,7 @@
 //   you{id,role} · state{...} · play{round,R,aims,frames,events,dur} · err{code,msg} · kicked · pong{t}
 import {ARENA,startPositions,simulateRound,ranking,PREMIO,botAim,arenaR0,RODADAS_MAX} from '../src/arena-rules.js';
 
-export const MAX_PLAYERS=34;
+export const MAX_PLAYERS=34, MAX_CELULAR=12;
 export const CODE_RE=/^[A-HJ-NP-Z2-9]{4}$/;
 const KEY_RE=/^[A-Za-z0-9]{16,40}$/, PID_RE=/^[a-z0-9]{8,24}$/, COR_RE=/^#[0-9a-fA-F]{6}$/;
 export const CHARS=['pipo','lumi','zap','mel','tuco','nina','rex','bolt'];
@@ -28,11 +30,11 @@ const r2=v=>Math.round(v*100)/100;
 
 export class Party{
  constructor(state,env){this.state=state;this.fast=Number(env?.PARTY_FAST)||1;this.key=null;this.conns=new Set();this.players=new Map();this.kicked=new Set();
-  this.phase='lobby';this.round=0;this.R=ARENA.raio0;this.aims={};this.timer=null;this.paused=null;this.result=null;this.lastPlay=null;this.botSeq=0}
+  this.mode='telao';this.hostPid=null;this.phase='lobby';this.round=0;this.R=ARENA.raio0;this.aims={};this.timer=null;this.paused=null;this.result=null;this.lastPlay=null;this.botSeq=0}
  // Cloudflare: transforma o pedido em WebSocket e entrega para attach().
  async fetch(req){const url=new URL(req.url);
   if(req.headers.get('upgrade')!=='websocket')return new Response('use websocket',{status:426});
-  if(!this.key&&this.state?.storage)this.key=await this.state.storage.get('key')||null;
+  if(!this.key&&this.state?.storage){this.key=await this.state.storage.get('key')||null;if(this.key){this.mode=await this.state.storage.get('mode')||'telao';this.hostPid=await this.state.storage.get('host')||null}}
   const pair=new WebSocketPair();const [client,server]=Object.values(pair);server.accept();
   this.attach(server,Object.fromEntries(url.searchParams));return new Response(null,{status:101,webSocket:client})}
  send(ws,o){try{ws.send(typeof o==='string'?o:JSON.stringify(o))}catch(e){}}
@@ -43,26 +45,34 @@ export class Party{
    if(!this.key){if(role!=='tv')return this.fail(ws,'sem-sala','Abra a sala no telão primeiro.');this.key=q.key;this.state?.storage?.put('key',q.key)}
    else if(q.key!==this.key)return this.fail(ws,'ocupada','Este código já está em uso por outro telão.');
    if([...this.conns].filter(c=>c.role!=='player').length>=6)return this.fail(ws,'cheio','Muitos telões e painéis abertos nesta sala.')}
-  else{
-   if(!this.key)return this.fail(ws,'sem-sala','Sala não encontrada. Confira o código no telão.');
+  let admin=role!=='player';
+  if(role==='player'){
    if(!PID_RE.test(q.pid||''))return this.fail(ws,'pid','Recarregue a página.');
-   if(this.kicked.has(q.pid))return this.fail(ws,'removido','O professor tirou você desta sala.')}
-  const c={ws,role,pid:role==='player'?q.pid:null};this.conns.add(c);
+   if(q.host==='1'){if(!KEY_RE.test(q.key||''))return this.fail(ws,'chave','Chave da sala inválida.');
+    if(!this.key){this.key=q.key;this.mode='celular';this.hostPid=q.pid;this.state?.storage?.put({key:q.key,mode:'celular',host:q.pid})}
+    else if(q.key!==this.key)return this.fail(ws,'ocupada','Este código já está em uso.');
+    admin=true}
+   if(!this.key)return this.fail(ws,'sem-sala','Sala não encontrada. Confira o código.');
+   if(this.kicked.has(q.pid))return this.fail(ws,'removido',this.mode==='celular'?'Quem criou a sala tirou você.':'O professor tirou você desta sala.')}
+  const c={ws,role,admin,pid:role==='player'?q.pid:null};this.conns.add(c);
   ws.addEventListener('message',e=>this.onMsg(c,e.data));
   const bye=()=>this.onClose(c);ws.addEventListener('close',bye);ws.addEventListener('error',bye);
   const p=c.pid&&this.players.get(c.pid);if(p){p.on=true;this.broadcast()}
-  this.send(ws,{type:'you',id:c.pid,role});this.send(ws,this.stateMsg());
-  if(this.lastPlay&&this.phase==='play'&&role!=='player')this.send(ws,this.lastPlay)}
+  this.send(ws,{type:'you',id:c.pid,role,admin,mode:this.mode});this.send(ws,this.stateMsg());
+  if(this.lastPlay&&this.phase==='play'&&(role!=='player'||this.mode==='celular'))this.send(ws,this.lastPlay)}
  onClose(c){if(!this.conns.delete(c))return;
   if(c.pid&&![...this.conns].some(o=>o.pid===c.pid)){const p=this.players.get(c.pid);if(p){p.on=false;
    if(this.phase==='lobby'&&!p.ready){this.players.delete(c.pid)}this.broadcast()}}}
  onMsg(c,raw){if(typeof raw!=='string'||raw.length>3000)return;let m;try{m=JSON.parse(raw)}catch(e){return}
   if(m.type==='ping')return this.send(c.ws,{type:'pong',t:m.t});
-  if(c.role==='player')return this.playerMsg(c,m);
-  if(m.type==='cmd')return this.cmd(c,m)}
+  if(m.type==='cmd'&&(c.admin||this.semAnfitriao(c)))return this.cmd(c,m);
+  if(c.role==='player')return this.playerMsg(c,m)}
+ // Modo celular: se o anfitrião saiu, qualquer celular pode comandar.
+ semAnfitriao(c){return this.mode==='celular'&&c.role==='player'&&![...this.conns].some(o=>o.admin&&o.ws!==c.ws)}
+ max(){return this.mode==='celular'?MAX_CELULAR:MAX_PLAYERS}
  playerMsg(c,m){let p=this.players.get(c.pid);
   if(m.type==='join'){
-   if(!p){if(this.players.size>=MAX_PLAYERS)return this.send(c.ws,{type:'err',code:'cheia',msg:`Sala cheia (${MAX_PLAYERS} jogadores).`,fatal:true});
+   if(!p){if(this.players.size>=this.max())return this.send(c.ws,{type:'err',code:'cheia',msg:`Sala cheia (${this.max()} jogadores).`,fatal:true});
     p={id:c.pid,bot:false,ready:false,on:true,coins:0,inGame:false,alive:false,x:0,z:0,outAt:0};this.players.set(c.pid,p)}
    const locked=p.inGame&&this.phase!=='lobby'&&this.phase!=='end';
    p.name=cleanName(m.name);
@@ -75,10 +85,10 @@ export class Party{
    if(this.alive().every(q=>this.aims[q.id]||!q.on))return this.resolve();
    return this.broadcast()}}
  cmd(c,m){const d=m.do;
-  if(d==='bot+'){if(this.players.size>=MAX_PLAYERS)return this.send(c.ws,{type:'err',msg:`Limite de ${MAX_PLAYERS} jogadores.`});
-   const n=Math.min(MAX_PLAYERS-this.players.size,num(m.n,1,MAX_PLAYERS,1));for(let i=0;i<n;i++)this.addBot();return this.broadcast()}
+  if(d==='bot+'){if(this.players.size>=this.max())return this.send(c.ws,{type:'err',msg:`Limite de ${this.max()} jogadores.`});
+   const n=Math.min(this.max()-this.players.size,num(m.n,1,MAX_PLAYERS,1));for(let i=0;i<n;i++)this.addBot();return this.broadcast()}
   if(d==='bot-'){const b=[...this.players.values()].reverse().find(p=>p.bot&&!(p.inGame&&this.inMatch()));if(b)this.players.delete(b.id);return this.broadcast()}
-  if(d==='kick'){const p=this.players.get(m.id);if(!p)return;this.players.delete(p.id);
+  if(d==='kick'){const p=this.players.get(m.id);if(!p||p.id===c.pid)return;this.players.delete(p.id);
    if(!p.bot){this.kicked.add(p.id);for(const o of [...this.conns])if(o.pid===p.id){this.send(o.ws,{type:'kicked'});try{o.ws.close(4001,'kicked')}catch(e){}this.conns.delete(o)}}
    if(this.phase==='aim'&&this.alive().every(q=>this.aims[q.id]||!q.on))return this.resolve();
    if(this.inMatch()&&this.alive().length<=1&&this.phase!=='play')return this.end();
@@ -121,7 +131,7 @@ export class Party{
   this.lastPlay=JSON.stringify(play);
   // Telões recebem a animação inteira; celulares só quem caiu.
   const outs=play.events.filter(e=>e.type==='out').map(e=>e.id);
-  for(const c of this.conns)this.send(c.ws,c.role==='player'?{type:'play',round:this.round,outs,dur:play.dur}:this.lastPlay);
+  for(const c of this.conns)this.send(c.ws,c.role==='player'&&this.mode!=='celular'?{type:'play',round:this.round,outs,dur:play.dur}:this.lastPlay);
   const decisivo=outs.length&&this.alive().length<=1;
   this.sched(sim.dur*1000+TEMPO.folgaLance+(decisivo?1500:0),this.afterPlay);this.broadcast()}
  afterPlay(){const al=this.alive();if(al.length<=1||this.round>=RODADAS_MAX)return this.end();
@@ -131,7 +141,7 @@ export class Party{
  end(){this.stop();this.phase='end';const rk=ranking(this.inGame());
   this.result=rk.map((p,i)=>{const prize=PREMIO[i]||0;p.coins+=prize;return {id:p.id,pos:i+1,prize,round:p.alive?0:Math.floor(p.outAt/100)}});
   this.broadcast()}
- stateMsg(){return {type:'state',phase:this.phase,round:this.round,R:this.R,paused:!!this.paused,max:MAX_PLAYERS,
+ stateMsg(){return {type:'state',mode:this.mode,host:this.hostPid,phase:this.phase,round:this.round,R:this.R,paused:!!this.paused,max:this.max(),
   left:this.paused?this.paused.left*this.fast:this.timer?Math.max(0,(this.timer.at-Date.now())*this.fast):0,
   players:[...this.players.values()].map(p=>({id:p.id,name:p.name,char:p.char,cor:p.cor,acc:p.acc,bot:p.bot,ready:p.ready,on:p.on,coins:p.coins,inGame:p.inGame,alive:p.alive,aimed:!!p.aimed,x:p.x,z:p.z})),
   result:this.result}}

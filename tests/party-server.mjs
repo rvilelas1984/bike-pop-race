@@ -5,7 +5,7 @@ import {Party,CODE_RE} from '../party/server/room.mjs';
 const port=+process.argv[2]||8798,dir=new URL('../party/dist/public/',import.meta.url).pathname,rooms=new Map();
 const page=n=>readFileSync(dir+n);
 const srv=http.createServer((req,res)=>{const p=new URL(req.url,'http://x').pathname;let f=null;
- if(p==='/'||p==='/telao')f='telao.html';else if(/^\/j(\/[A-Za-z0-9]{0,4})?\/?$/.test(p))f='celular.html';else if(/^\/prof\/[A-Za-z0-9]{4}\/?$/.test(p))f='professor.html';else if(p==='/prototipo')f='prototipo.html';
+ if(p==='/'||p==='/telao')f='telao.html';else if(/^\/j(\/[A-Za-z0-9]{0,4})?\/?$/.test(p))f='celular.html';else if(/^\/prof\/[A-Za-z0-9]{4}\/?$/.test(p))f='professor.html';else if(p==='/prototipo')f='prototipo.html';else if(/^\/jogo(\/[A-Za-z0-9]{0,4})?\/?$/.test(p))f='jogo.html';
  if(!f){res.writeHead(404);return res.end('não encontrado')}res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(f))});
 const wss=new WebSocketServer({noServer:true});
 srv.on('upgrade',(req,sock,head)=>{const u=new URL(req.url,'http://x');const m=u.pathname.match(/^\/ws\/([A-Za-z0-9]{4})$/);const code=m?.[1].toUpperCase();

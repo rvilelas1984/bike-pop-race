@@ -9,6 +9,7 @@ export function connect(url,{onMsg,onStatus=()=>{}}){
  open();
  return {send,close(){closed=true;try{ws.close()}catch(e){}},get ok(){return ws&&ws.readyState===1}}}
 // Endereço do servidor: o mesmo site da página (ou ?srv= para testes).
-export function wsBase(){const s=new URLSearchParams(location.search).get('srv');return (s||location.origin).replace(/^http/,'ws')}
+export const SERVIDOR='https://pop-party.renato-vilelas-personal.workers.dev';
+export function wsBase(){const s=new URLSearchParams(location.search).get('srv');return (s||(/^https?:$/.test(location.protocol)?location.origin:SERVIDOR)).replace(/^http/,'ws')}
 export const CODE_RE=/^[A-HJ-NP-Z2-9]{4}$/;
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
