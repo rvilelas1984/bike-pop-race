@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0716">
+<title>Bike Pop Race</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0716;overflow:hidden;font-family:system-ui,-apple-system,Roboto,"Segoe UI",Arial,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#wrap{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden}
+#gl{position:absolute;inset:0;display:block}
+.panel{background:rgba(14,9,36,.82);border:2px solid rgba(255,255,255,.14);border-radius:28px}
+[hidden]{display:none!important}
+button{font-family:inherit;cursor:pointer}
+/* ===== HUD ===== */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hTop{position:absolute;left:30px;right:30px;top:46px;display:flex;gap:18px;align-items:stretch}
+#hPosB{width:190px;text-align:center;padding:14px 0}
+#hPosB small{display:block;font:900 22px system-ui;letter-spacing:3px;color:#cdbff0}
+#hPos{font:900 92px/1 system-ui;font-variant-numeric:tabular-nums}#hPos small{font-size:40px;color:#cdbff0;letter-spacing:0;display:inline}
+#hMainB{flex:1;padding:18px 26px;text-align:center}
+#hMain{display:block;font:900 70px/1.05 system-ui;font-variant-numeric:tabular-nums}
+#hSub{display:block;font:800 30px system-ui;color:#9ff2ff;margin-top:4px}
+.bar{height:14px;border-radius:8px;background:#2a2050;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8d5cff,#ff3fa4)}
+#track{position:absolute;left:60px;right:60px;top:300px;height:34px;border-radius:20px;background:rgba(14,9,36,.6);border:2px solid rgba(255,255,255,.12)}
+#track i{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #0f0819}
+#track i.me{width:38px;height:38px;border:4px solid #fff;z-index:3;box-shadow:0 0 18px #ff3fa4}#track i.friend{z-index:2;border-color:#fff}
+#speedo{position:absolute;left:30px;right:30px;bottom:600px;display:flex;justify-content:center;gap:18px}
+#speedo .panel{padding:14px 30px;text-align:center;min-width:250px}
+#speedo small{display:block;font:900 22px system-ui;letter-spacing:3px;color:#cdbff0}
+#speedo b{display:block;font:900 76px/1 system-ui;font-variant-numeric:tabular-nums}
+#gauge{--v:0;height:12px;border-radius:8px;margin-top:10px;background:linear-gradient(90deg,#43f2a4,#ffd24a,#ff3fa4) 0 0/100% 100%;-webkit-mask:linear-gradient(90deg,#000 calc(var(--v)*100%),#0004 0);mask:linear-gradient(90deg,#000 calc(var(--v)*100%),#0004 0)}
+#feed{position:absolute;left:50%;top:370px;transform:translateX(-50%) scale(.9);opacity:0;transition:.25s;background:#ffd24a;color:#1a1030;font:900 40px system-ui;padding:14px 34px;border-radius:40px;white-space:nowrap}
+#feed.on{opacity:1;transform:translateX(-50%) scale(1)}
+#warn{position:absolute;left:50%;bottom:740px;transform:translateX(-50%);background:#ff3b3b;font:900 38px system-ui;padding:12px 30px;border-radius:30px;opacity:0;transition:opacity .15s}#warn.on{opacity:1}
+#tip{position:absolute;left:60px;right:60px;bottom:740px;text-align:center;font:900 44px system-ui;text-shadow:0 4px 0 #0008;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#cdN{font:italic 900 320px/1 system-ui;text-shadow:0 10px 0 rgba(0,0,0,.4);color:#ffd24a}
+#quit{position:absolute;right:30px;top:260px;pointer-events:auto;background:rgba(14,9,36,.7);border:2px solid #ffffff33;color:#fff;border-radius:20px;font:800 24px system-ui;padding:8px 16px;display:none}
+/* ===== Polegares ===== */
+#pads{position:absolute;left:0;right:0;bottom:0;height:560px;display:flex;gap:16px;pointer-events:none;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+.pad{flex:1;border-radius:40px 40px 30px 30px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.16));border:4px solid rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;position:relative;overflow:hidden;transition:border-color .1s}
+.pad b{font:900 120px/1 system-ui;opacity:.9}.pad span{font:900 30px system-ui;letter-spacing:4px;color:#e6defc}
+.pad.next{border-color:#ffd24a;box-shadow:inset 0 0 60px rgba(255,210,74,.35)}
+.pad .fx{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,210,74,.65),transparent 65%);opacity:0;pointer-events:none;will-change:opacity,transform}
+#padL{background:linear-gradient(180deg,rgba(53,224,255,.10),rgba(53,224,255,.24))}#padR{background:linear-gradient(180deg,rgba(255,63,164,.10),rgba(255,63,164,.24))}
+/* nomes sobre os ciclistas */
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;transform-origin:50% 100%;background:rgba(14,9,36,.85);border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:6px 14px;font:800 28px system-ui;white-space:nowrap;display:none}
+.lbl i{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.lbl.me{background:#ffd24a;color:#1a1030;border-color:#fff}.lbl.friend{background:#35e0ff;color:#06202a;border-color:#fff}
+/* ===== Telas ===== */
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:110px 50px 60px;background:linear-gradient(180deg,rgba(11,7,22,.2),rgba(11,7,22,.55) 30%,rgba(11,7,22,.92) 60%)}
+.logo{font:italic 900 120px/0.95 system-ui;letter-spacing:-3px;text-align:center;text-shadow:0 6px 0 rgba(0,0,0,.45)}.logo i{color:#ff3fa4}.logo small{display:block;font:900 34px system-ui;letter-spacing:12px;color:#ffd24a;font-style:normal;margin-top:16px}
+.sp{flex:1}
+.card{width:100%;padding:26px 28px;margin-top:22px}
+.card h3{font:900 26px system-ui;letter-spacing:3px;color:#cdbff0;margin-bottom:14px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.chip{flex:1;min-width:140px;background:#231a40;color:#fff;border:3px solid #4a3a76;border-radius:22px;padding:20px 10px;font:900 32px system-ui}
+.chip.on{background:#ff3fa4;border-color:#ffb3db}
+input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;color:#fff;font:800 40px system-ui;padding:18px 24px;outline:none}input:focus{border-color:#ff3fa4}input.bad{border-color:#ff3b3b}
+.big{width:100%;border:0;border-radius:30px;padding:34px;font:900 46px system-ui;color:#1a1030;background:linear-gradient(180deg,#ffe48b,#ffb900);margin-top:22px;box-shadow:0 8px 0 #a26f00}
+.big.alt{background:linear-gradient(180deg,#ff7cc4,#ff3fa4);color:#fff;box-shadow:0 8px 0 #9c1d63}
+.big:disabled{filter:grayscale(1);opacity:.5}
+.join{display:flex;gap:14px;margin-top:22px;width:100%}.join input{flex:1;text-align:center;letter-spacing:14px;font-size:52px}.join .big{width:auto;margin:0;padding:20px 30px;font-size:36px;background:linear-gradient(180deg,#7ff0ff,#35c8ff);box-shadow:0 8px 0 #12708f}
+#pb{font:800 28px system-ui;color:#ffd24a;margin-top:14px;text-align:center}
+.link{background:none;border:0;color:#cdbff0;font:800 32px system-ui;margin-top:26px;text-decoration:underline}
+#rCode{font:900 190px/1 system-ui;letter-spacing:26px;color:#ffd24a;text-shadow:0 8px 0 rgba(0,0,0,.4);margin:10px 0 6px}
+#rMode{font:800 32px system-ui;color:#9ff2ff}
+#rWho p{display:flex;align-items:center;gap:14px;font:900 38px system-ui;padding:14px 0;border-bottom:1px solid #ffffff18}#rWho p em{margin-left:auto;font:800 26px system-ui;color:#7dff9a;font-style:normal}
+#rWho i{width:24px;height:24px;border-radius:50%;display:inline-block}#rWho .wait{color:#8d84b3}#rWho .wait i{border:3px dashed #8d84b3}
+#rState{font:800 30px system-ui;color:#cdbff0;margin-top:18px;text-align:center}
+.proto{font:800 24px system-ui;color:#ff9ad5;margin-top:14px;text-align:center}
+#resT{font:italic 900 130px/1 system-ui;color:#ffd24a;text-shadow:0 8px 0 rgba(0,0,0,.4);margin-top:40px}
+#resS{font:800 32px system-ui;color:#cdbff0;margin-top:12px}
+#resList p{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:10px;font:900 38px system-ui;padding:14px 10px;border-bottom:1px solid #ffffff14}
+#resList p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#resList p i{display:inline-block;width:20px;height:20px;border-radius:50%;margin-right:12px}
+#resList p em{font-style:normal;color:#ffd24a;font-variant-numeric:tabular-nums}#resList p.me{background:rgba(255,63,164,.25);border-radius:18px}
+#resPb{font:900 32px system-ui;color:#7dff9a;margin-top:18px;text-align:center}
+#fps{position:absolute;left:20px;bottom:6px;font:700 20px system-ui;color:#ffffff66;pointer-events:none}
+</style></head><body>
+<div id="wrap">
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="hud" hidden>
+ <div id="hTop"><div class="panel" id="hPosB"><small>POSIÇÃO</small><div id="hPos">–</div></div>
+  <div class="panel" id="hMainB"><b id="hMain">—</b><span id="hSub">—</span><div class="bar"><i id="hBar"></i></div></div></div>
+ <div id="track"></div>
+ <div id="feed"></div>
+ <div id="speedo"><div class="panel"><small>KM/H</small><b id="hKmh">0</b><div id="gauge"></div></div><div class="panel"><small>RPM</small><b id="hRpm">0</b></div></div>
+ <div id="tip">👍 Alterne os polegares rápido!</div>
+ <div id="warn">⚠️ Alterne! Esquerdo → direito</div>
+ <div id="cd" hidden><b id="cdN">3</b></div>
+</div>
+<div id="pads" hidden><div class="pad" id="padL"><b>👈</b><span>ESQUERDO</span></div><div class="pad" id="padR"><b>👉</b><span>DIREITO</span></div></div>
+
+<section class="scr" id="menu">
+ <div class="logo">BIKE <i>POP</i><br>RACE<small>PEDALE COM OS POLEGARES</small></div>
+ <div class="sp"></div>
+ <div class="card panel"><h3>SEU NOME E CICLISTA</h3><input id="nm" maxlength="18" placeholder="Seu nome" autocomplete="off">
+  <div class="row" style="margin-top:14px"><button class="chip" data-sex="m">🚴‍♂️ Masculino</button><button class="chip" data-sex="f">🚴‍♀️ Feminino</button></div></div>
+ <div class="card panel"><h3>CORRIDA</h3><div class="row" id="modes"></div><div class="row" id="nb" style="margin-top:14px"></div><div id="pb"></div></div>
+ <button class="big" id="goBots">🤖 Correr contra bots</button>
+ <button class="big alt" id="goRoom">👊 Criar sala para um amigo</button>
+ <div class="join"><input id="jc" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="big" id="goJoin">Entrar</button></div>
+</section>
+
+<section class="scr" id="room" hidden>
+ <div class="logo" style="font-size:80px">SALA</div>
+ <div id="rCode">––––</div><div id="rMode">—</div>
+ <div class="card panel"><h3>NA SALA</h3><div id="rWho"></div></div>
+ <div id="rState">—</div>
+ <div class="sp"></div>
+ <button class="big alt" id="rShare">📲 Enviar o código pelo WhatsApp</button>
+ <button class="big" id="rStart" disabled>🚦 Largar!</button>
+ <div class="proto">A sala usa a internet. Seu amigo precisa ter o Bike Pop Race instalado.</div>
+ <button class="link" id="rBack">← Voltar</button>
+</section>
+
+<section class="scr" id="result" hidden>
+ <div id="resT">—</div><div id="resS">—</div>
+ <div class="card panel"><div id="resList"></div></div>
+ <div id="resPb"></div>
+ <div class="sp"></div>
+ <button class="big" id="again">🔁 Correr de novo</button>
+ <button class="link" id="toMenu">← Menu</button>
+</section>
+<div id="fps"></div>
+</div>
+<script>/*BUNDLE*/</script>
+</body></html>
