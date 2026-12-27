@@ -107,7 +107,7 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
  <div id="feed"></div>
  <div id="speedo"><div class="panel"><small>KM/H</small><b id="hKmh">0</b><div id="gauge"></div></div><div class="panel"><small>RPM</small><b id="hRpm">0</b></div></div>
  <div id="fHud">
-  <div class="panel fTop"><div class="fNomes"><span class="b">🤖 <b id="fBot">Bot</b></span><span id="fTempo">1:00</span><span class="m"><b>Você</b> 💪</span></div>
+  <div class="panel fTop"><div class="fNomes"><span class="b"><i id="fIco" style="font-style:normal">🤖</i> <b id="fBot">Bot</b></span><span id="fTempo">1:00</span><span class="m"><b>Você</b> 💪</span></div>
    <div class="fCabo"><i id="fFill"></i><em></em><b id="fNo"></b></div>
    <div class="fZonas"><span>◀ ele ganha</span><span>CENTRO</span><span>você ganha ▶</span></div></div>
   <div class="panel fForca"><small>SUA FORÇA</small><div class="fBar"><i id="fEu" class="me"></i></div><small>ADVERSÁRIO</small><div class="fBar"><i id="fEle" class="bot"></i></div></div>
@@ -142,11 +142,13 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
  <button class="voltaJogos" id="fToJogos">← Jogos</button>
  <div class="logo">BIKE DE<br><i>FORÇA</i><small>CABO DE GUERRA</small></div>
  <div class="sp"></div>
- <div class="card panel"><h3>COMO JOGAR</h3><p class="how">Duas bikes de costas, presas por um cabo. Alterne os polegares o mais rápido que puder: quem pedala mais forte arrasta o outro. Vence quem puxar a bike do adversário inteira até o centro.</p></div>
+ <div class="card panel"><h3>COMO JOGAR</h3><p class="how">Duas bikes de costas, presas por um cabo. Alterne os polegares bem rápido: vence quem puxar a bike do outro inteira até o centro.</p></div>
  <div class="card panel"><h3>SEU NOME E CICLISTA</h3><input id="nmF" maxlength="18" placeholder="Seu nome" autocomplete="off">
   <div class="row" style="margin-top:14px"><button class="chip" data-sexf="m">🚴‍♂️ Masculino</button><button class="chip" data-sexf="f">🚴‍♀️ Feminino</button></div></div>
  <div class="card panel"><h3>ADVERSÁRIO</h3><div class="row"><button class="chip" data-nivel="facil">🙂 Fácil</button><button class="chip" data-nivel="medio">😤 Médio</button><button class="chip" data-nivel="dificil">🔥 Difícil</button></div><div id="fPb" class="pbF"></div></div>
  <button class="big" id="fJogar">🤖 Jogar contra o bot</button>
+ <button class="big alt" id="fRoom">👊 Criar sala para um amigo</button>
+ <div class="join"><input id="fjc" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="big" id="fJoin">Entrar</button></div>
 </section>
 
 <section class="scr" id="room" hidden>

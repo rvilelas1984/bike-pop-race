@@ -321,11 +321,13 @@ const srvNow=()=>Date.now()+NET.off;
 function netRaw(o){try{if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o))}catch(e){}}
 function netSend(force){if(!NET.room||!player||(sim.phase!=='race'&&!force))return;netRaw({type:'st',d:+player.dist.toFixed(2),kmh:+player.kmh.toFixed(1),fin:player.fin})}
 function netClose(){NET.want=false;clearInterval(NET.pingT);try{NET.ws&&NET.ws.close()}catch(e){}NET.ws=null;NET.room=null;NET.you=null;NET.host=null;NET.players=[]}
-function openRoom(code,host){netClose();NET.room=code;NET.want=true;NET.creator=host;show('room');$('rCode').textContent=code;
- $('rStart').disabled=true;$('rState').textContent='Conectando…';$('rWho').innerHTML='';paintRoomMode(host?{mode:sim.mode,goal:sim.goal,dur:sim.dur,bots:sim.bots}:null);
+// jogo: 'race' (Bike Pop Race) ou 'forca' (Bike de Força); quem entra recebe o jogo da sala pelo cfg do dono.
+const roomCfg=()=>NET.jogo==='forca'?{mode:'forca'}:{mode:sim.mode,goal:sim.goal,dur:sim.dur,bots:sim.bots};
+function openRoom(code,host,jogo){netClose();NET.room=code;NET.want=true;NET.creator=host;NET.jogo=jogo||'race';show('room');$('rCode').textContent=code;
+ $('rStart').disabled=true;$('rState').textContent='Conectando…';$('rWho').innerHTML='';paintRoomMode(host?roomCfg():null);
  let ws;try{ws=new WebSocket(CFG.servidor+'/room/'+code)}catch(e){$('rState').textContent='❌ Sem conexão com a sala.';return}
  NET.ws=ws;
- ws.onopen=()=>{netRaw({type:'hello',name:me.name||'Ciclista',sex:me.sex,cfg:host?{mode:sim.mode,goal:sim.goal,dur:sim.dur,bots:sim.bots}:undefined});
+ ws.onopen=()=>{netRaw({type:'hello',name:me.name||'Ciclista',sex:me.sex,cfg:host?roomCfg():undefined});
   NET.samples=[];const ping=()=>netRaw({type:'ping',t:Date.now()});ping();setTimeout(ping,300);setTimeout(ping,700);NET.pingT=setInterval(ping,3000)};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}netMsg(m)};
  ws.onclose=ev=>{if(NET.ws!==ws||!NET.want)return;const was=sim.phase;netClose();
@@ -334,14 +336,16 @@ function alertMsg(t){const el=$('pb');el.textContent='⚠️ '+t}
 function netMsg(m){
  if(m.type==='pong'){const now=Date.now(),rtt=now-m.t;NET.samples.push([rtt,m.s-(m.t+rtt/2)]);NET.samples.sort((a,b)=>a[0]-b[0]);NET.samples=NET.samples.slice(0,5);NET.off=NET.samples[0][1];return}
  if(m.type==='lobby'){NET.you=m.you;NET.host=m.host;NET.players=m.players;NET.cfg=m.cfg;if(!$('room').hidden)paintRoom();return}
- if(m.type==='start'){NET.players=m.players;setupRace(m);return}
+ if(m.type==='start'){NET.players=m.players;if(m.cfg&&m.cfg.mode==='forca')setupForca(m);else setupRace(m);return}
  if(m.type==='st'){const r=riders.find(x=>x.id===m.id);if(r){r.netD=m.d;r.netKmh=m.kmh;r.netFin=m.fin;r.netAt=performance.now()}return}
+ if(m.type==='left'&&sim.game==='forca'){if(forca.bot&&forca.bot.id===m.id&&(sim.phase==='race'||sim.phase==='countdown')){forca.bot.left=true;feed('👋 '+forca.bot.name+' saiu da sala');fimForcaJa(forca.host?1:-1,true)}return}
  if(m.type==='left'){const r=riders.find(x=>x.id===m.id);if(r&&sim.phase==='race'){r.left=true;feed('👋 '+r.name+' saiu da sala')}return}
  if(m.type==='err'){$('rState').textContent='⚠️ '+m.msg}}
-function paintRoomMode(c){c=c||NET.cfg;$('rMode').textContent=c?(c.mode==='distance'?'Sprint '+(c.goal>=1000?c.goal/1000+' km':c.goal+' m'):'Tempo '+c.dur+' s')+' · '+(c.bots?c.bots+' bots':'só vocês'):'—'}
+function paintRoomMode(c){c=c||NET.cfg;if(c&&c.mode==='forca'){$('rMode').textContent='💪 Bike de Força · 1 contra 1';return}$('rMode').textContent=c?(c.mode==='distance'?'Sprint '+(c.goal>=1000?c.goal/1000+' km':c.goal+' m'):'Tempo '+c.dur+' s')+' · '+(c.bots?c.bots+' bots':'só vocês'):'—'}
 function paintRoom(){const host=NET.host===NET.you;paintRoomMode();
  $('rWho').innerHTML=NET.players.map((p,i)=>`<p><i style="background:${COLORS[i%COLORS.length]}"></i>${escH(p.id===NET.you?(me.name||'Você')+' (você)':p.name)} <em>${p.id===NET.host?'dono da sala':'pronto'}</em></p>`).join('')+(NET.players.length<2?`<p class="wait"><i></i>esperando o amigo…</p>`:'');
- const two=NET.players.length>=2;$('rStart').hidden=!host;$('rStart').disabled=!two;
+ const forcaRoom=NET.cfg&&NET.cfg.mode==='forca',two=NET.players.length>=2,demais=forcaRoom&&NET.players.length>2;$('rStart').hidden=!host;$('rStart').disabled=!two||demais;$('rStart').textContent=forcaRoom?'💪 Começar!':'🚦 Largar!';
+ if(demais){$('rState').textContent='⚠️ O Bike de Força é 1 contra 1: a sala precisa ter só 2 pessoas.';return}
  $('rState').textContent=!two?(host?'Mande o código para o seu amigo entrar.':'Entrando…'):host?'✅ Todos na sala. Você dá a largada!':'✅ Na sala. Aguarde o dono da sala largar.'}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.sex){me.sex=d.sex;store.set('sex',me.sex)}
@@ -355,11 +359,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.id==='toJogos'||b.id==='fToJogos'){history.length>1&&location.hash.length>1?history.back():(location.hash='')}
  if(b.id==='goRoom')openRoom(newCode(),true);
  if(b.id==='goJoin'){const c=$('jc').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{4}$/.test(c)){$('jc').classList.add('bad');return}$('jc').classList.remove('bad');openRoom(c,false)}
- if(b.id==='rShare'){const txt='🚴 Bora correr no Bike Pop Race? Abra o jogo, toque em Entrar e digite o código da sala: '+NET.room;
+ if(b.id==='rShare'){const txt=(NET.jogo==='forca'||NET.cfg?.mode==='forca'?'💪 Bora no Bike de Força (cabo de guerra de bike)? Abra o Bike Pop Race, toque em Bike de Força, Entrar e digite o código da sala: ':'🚴 Bora correr no Bike Pop Race? Abra o jogo, toque em Entrar e digite o código da sala: ')+NET.room;
   if(window.BikePopRace)window.BikePopRace.share(txt);else if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}
  if(b.id==='rStart')netRaw({type:'start'});
- if(b.id==='toMenu'&&sim.game==='forca'){sairForca();return}
- if(b.id==='again'&&sim.game==='forca'){setupForca();return}
+ if(b.id==='fRoom'){netClose();openRoom(newCode(),true,'forca')}
+ if(b.id==='fJoin'){const c=$('fjc').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{4}$/.test(c)){$('fjc').classList.add('bad');return}$('fjc').classList.remove('bad');openRoom(c,false,'forca')}
+ if(b.id==='rBack'&&NET.jogo==='forca'){netClose();sairForca();return}
+ if(b.id==='toMenu'&&sim.game==='forca'){netClose();sairForca();return}
+ if(b.id==='again'&&sim.game==='forca'&&!NET.room){setupForca();return}
  if(b.id==='rBack'||b.id==='toMenu'){netClose();sim.phase='menu';for(const r of riders)scene.remove(r.mesh);riders=[];player=null;menuScene();show('menu')}
  if(b.id==='again'){if(NET.room&&NET.ws){show('room');paintRoom()}else if(NET.room)openRoom(NET.room,false);else setupRace()}
  if(b.id==='quit'){sim.phase='done';finish()}
@@ -401,39 +408,53 @@ const arenaF=new THREE.Group();
  for(const zz of [z+TW/2+1.6]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,2.6,.18),lam(0xe9e4ff));p.position.set(x,1.3,zz);arenaF.add(p);
   const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:placa,side:THREE.DoubleSide}));b.position.set(x,2.8,zz);b.rotation.y=Math.PI;arenaF.add(b)}
  arenaF.visible=false;scene.add(arenaF)}
-function setupForca(){for(const r of riders)scene.remove(r.mesh);riders=[];sim.game='forca';
+// st = largada vinda da sala ({at,players}): o adversário é o amigo. Quem criou a sala calcula o cabo e manda a posição;
+// o amigo manda só a força dele (toques/s) e mostra o cabo espelhado (cada um vê a própria bike à direita).
+function setupForca(st){for(const r of riders)scene.remove(r.mesh);riders=[];sim.game='forca';
  const nv=FORCA.niveis[forca.nivel]||FORCA.niveis.medio,nome=BOT_NAMES[Math.random()*BOT_NAMES.length|0];
  player=newRider({full:me.name||'Você',sex:me.sex,kind:'me',kit:'verm'},0);
- forca.bot=newRider({full:nome+' 🤖',sex:FEM.has(nome.split(' ')[0])?'f':'m',kind:'bot',kit:'azul'},1);forca.bot.hue=.0;riders=[player,forca.bot];
- Object.assign(forca,{pos:0,v:0,t:0,botTps:0,lider:0,res:null,ph:Math.random()*9,tps:nv.tps,nome:nv.n});
- tpsEma=0;lastTap=0;sameRun=0;lastSide='';Object.assign(sim,{phase:'countdown',cd:3.99,t:0,done:0,endT:0,at:null});
+ const amigo=st&&st.players.find(p=>p.id!==NET.you);
+ forca.bot=amigo?newRider({full:amigo.name,sex:amigo.sex,kind:'friend',id:amigo.id,kit:'azul'},1):newRider({full:nome+' 🤖',sex:FEM.has(nome.split(' ')[0])?'f':'m',kind:'bot',kit:'azul'},1);riders=[player,forca.bot];
+ Object.assign(forca,{pos:0,v:0,t:0,botTps:0,lider:0,res:null,ph:Math.random()*9,tps:nv.tps,nome:nv.n,net:!!amigo,host:!!amigo&&NET.host===NET.you,sendT:0});
+ tpsEma=0;lastTap=0;sameRun=0;lastSide='';Object.assign(sim,{phase:'countdown',cd:3.99,t:0,done:0,endT:0,at:st?st.at:null});
  cabo.visible=arenaF.visible=true;finishLine.visible=false;show('race');feed('')}
 function sairForca(){sim.game=null;sim.phase='menu';cabo.visible=arenaF.visible=false;finishAt=null;menuScene();paintForcaMenu();show('forcaMenu')}
 function botForca(t){const b=FORCA.bot;let f=forca.tps*(1+b.onda*Math.sin(t*.9+forca.ph)+b.onda*.6*Math.sin(t*2.3+forca.ph*2));
  if((t+forca.ph)%b.arrancadaCada<b.arrancadaDura&&t>2)f*=1+b.arrancada;if(t>15)f*=1-b.cansa;return t<1.2?f*t/1.2:f}
 function stepForca(dt){const now=performance.now()/1000;
- if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed('💪 PUXA! Alterne os polegares')}return}
- if(sim.phase==='race'){sim.t+=dt;forca.t=sim.t;
+ if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);if(sim.at)sim.cd=(sim.at-srvNow())/1000;else sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed('💪 PUXA! Alterne os polegares')}return}
+ if(sim.phase==='race'){sim.t=sim.at?Math.max(sim.t,(srvNow()-sim.at)/1000):sim.t+dt;forca.t=sim.t;
   if(autoPedal){autoT+=dt;const rate=+QP.get('auto')||8.5;while(autoT>1/rate){autoT-=1/rate;tap(lastSide==='L'?'R':'L')}tpsEma=rate}
-  const eu=cadence(now);player.tps=eu;forca.botTps=botForca(sim.t);
-  forca.v+=((eu-forca.botTps)*FORCA.ganho-forca.v*FORCA.freio)*dt;forca.pos+=forca.v*dt;
+  const eu=cadence(now),op=forca.bot;player.tps=eu;
+  if(forca.net){const alvo=op.netKmh??0;forca.botTps+=(alvo-forca.botTps)*Math.min(1,dt*6)}else forca.botTps=botForca(sim.t);
+  if(forca.net&&!forca.host){// o amigo segue a posição que vem de quem criou a sala (espelhada)
+   const alvo=-(op.netD??0),antes=forca.pos;forca.pos+=(alvo-forca.pos)*Math.min(1,dt*8);forca.v=(forca.pos-antes)/Math.max(dt,1e-3);
+   if(op.netFin!=null)return fimForcaJa(alvo>0?1:-1)}
+  else{forca.v+=((eu-forca.botTps)*FORCA.ganho-forca.v*FORCA.freio)*dt;forca.pos+=forca.v*dt}
+  if(forca.net&&(forca.sendT+=dt)>=CFG.envio){forca.sendT=0;netForca()}
   const lim=FORCA.dist+FORCA.bike,lider=Math.sign(Math.round(forca.pos*3));
   if(lider!==forca.lider&&lider){forca.lider=lider;feed(lider>0?'🔥 Você está puxando!':'😬 Ele está puxando! Mais rápido!');if(CFG.vibrar&&navigator.vibrate)try{navigator.vibrate(lider>0?30:[40,40,40])}catch(e){}}
-  if(forca.pos>=lim||forca.pos<=-lim||sim.t>=FORCA.tempo){forca.res=forca.pos>0?'win':'lose';forca.pos=Math.max(-lim,Math.min(lim,forca.pos));sim.phase='done';sim.endT=0;fimForca()}}
+  if(forca.net&&!forca.host){if(sim.t>=FORCA.tempo+6)fimForcaJa(forca.pos>0?1:-1)}
+  else if(forca.pos>=lim||forca.pos<=-lim||sim.t>=FORCA.tempo)fimForcaJa(forca.pos>0?1:-1)}
  else if(sim.phase==='done'){sim.endT+=dt;forca.v*=.9;if(forca.res==='win')forca.pos+=dt*.6;else forca.pos-=dt*.6}
  // pedaladas: você gira pelos toques; o bot pela força dele; quem perde é arrastado para trás
  if(player.pedalT!=null){player.pedal+=(player.pedalT-player.pedal)*Math.min(1,dt*14);if(player.pedalT-player.pedal>Math.PI*2)player.pedal=player.pedalT-Math.PI*2}
  const vb=sim.phase==='done'?(forca.res==='win'?0:6):forca.botTps;forca.bot.pedal+=vb*Math.PI*dt;
  if(sim.phase==='done'&&forca.res==='lose'){player.pedalT=null;player.pedal+=dt*3}
  if(wrongT>0)wrongT-=dt}
+function netForca(){netRaw({type:'st',d:+(forca.host?forca.pos:0).toFixed(3),kmh:+(player.tps||0).toFixed(2),fin:forca.res?+sim.t.toFixed(2):null})}
+// lado: 1 = você venceu; wo = o outro saiu da sala
+function fimForcaJa(lado,wo){if(sim.phase==='done')return;const lim=FORCA.dist+FORCA.bike;forca.res=lado>0?'win':'lose';forca.wo=!!wo;
+ if(!wo)forca.pos=Math.max(-lim,Math.min(lim,forca.pos));sim.phase='done';sim.endT=0;if(forca.net&&forca.host){netForca();netRaw({type:'end'})}fimForca()}
 function fimForca(){const won=forca.res==='win';beep(won?1200:300);
- const key='forca_pb_'+forca.nivel,pb=store.get(key,null),better=won&&(pb==null||sim.t<pb);if(better)store.set(key,sim.t);
- feed(won?'🏆 Você puxou '+forca.bot.name+' até o centro!':'💥 '+forca.bot.name+' te puxou até o centro');
- setTimeout(()=>{$('resT').textContent=won?'🏆 VITÓRIA!':'DERROTA';$('resS').textContent='Bike de Força · bot '+forca.nome;
+ const key='forca_pb_'+forca.nivel,pb=forca.net?null:store.get(key,null),better=!forca.net&&won&&(pb==null||sim.t<pb);if(better)store.set(key,sim.t);
+ feed(forca.wo?'👋 '+forca.bot.name+' saiu: vitória para você':won?'🏆 Você puxou '+forca.bot.name+' até o centro!':'💥 '+forca.bot.name+' te puxou até o centro');
+ setTimeout(()=>{$('resT').textContent=won?'🏆 VITÓRIA!':'DERROTA';$('resS').textContent=forca.net?'Bike de Força · Sala '+NET.room:'Bike de Força · bot '+forca.nome;
   const d=Math.abs(forca.pos).toFixed(1).replace('.',',');
-  $('resList').innerHTML=`<p class="me"><b>${won?'1º':'2º'}</b><span><i style="background:${COLORS[0]}"></i>Você</span><em>${won?fmtT(sim.t):'—'}</em></p><p><b>${won?'2º':'1º'}</b><span><i style="background:${COLORS[1]}"></i>${escH(forca.bot.name)}</span><em>${won?'—':fmtT(sim.t)}</em></p>`;
-  $('resPb').textContent=better?'⭐ Vitória mais rápida no '+forca.nome+': '+fmtT(sim.t):pb!=null?'Sua vitória mais rápida no '+forca.nome+': '+fmtT(pb):won?'':'Dica: alterne os polegares sem parar, o mais rápido que conseguir';
-  $('again').textContent='🔁 Jogar de novo';show('result')},2200)}
+  const eu=`<p class="me"><b>${won?'1º':'2º'}</b><span><i style="background:${COLORS[0]}"></i>Você</span><em>${won?fmtT(sim.t):'—'}</em></p>`,ele=`<p><b>${won?'2º':'1º'}</b><span><i style="background:${COLORS[1]}"></i>${escH(forca.bot.name)}${forca.wo?' (saiu)':''}</span><em>${won?'—':fmtT(sim.t)}</em></p>`;
+  $('resList').innerHTML=won?eu+ele:ele+eu;
+  $('resPb').textContent=forca.net?'':better?'⭐ Vitória mais rápida no '+forca.nome+': '+fmtT(sim.t):pb!=null?'Sua vitória mais rápida no '+forca.nome+': '+fmtT(pb):won?'':'Dica: alterne os polegares sem parar, o mais rápido que conseguir';
+  $('again').textContent=forca.net?'🔁 Revanche (voltar à sala)':'🔁 Jogar de novo';show('result')},2200)}
 const camF=V(0,0,0),lookF=V(0,0,0);
 function placeF(r,x,dir){const g=r.mesh;g.position.set(x,.06,R);g.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,0);g.visible=true}
 function sceneForca(dt){const x0=FX(),d=FORCA.dist,pX=x0-d-forca.pos,bX=x0+d-forca.pos;
@@ -457,7 +478,7 @@ function sceneForca(dt){const x0=FX(),d=FORCA.dist,pX=x0-d-forca.pos,bX=x0+d-for
 function hudForca(){if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;
  const lim=FORCA.dist+FORCA.bike,p=Math.max(-1,Math.min(1,forca.pos/lim));
  $('fNo').style.left=(50+p*50)+'%';$('fFill').style.left=p<0?(50+p*50)+'%':'50%';$('fFill').style.width=Math.abs(p*50)+'%';$('fFill').className=p>=0?'me':'bot';
- $('fBot').textContent=forca.bot?forca.bot.name:'Bot';$('fTempo').textContent=fmtT(Math.max(0,FORCA.tempo-sim.t));
+ $('fBot').textContent=forca.bot?forca.bot.name:'Bot';$('fIco').textContent=forca.net?'👊':'🤖';$('fTempo').textContent=fmtT(Math.max(0,FORCA.tempo-sim.t));
  const mx=12;$('fEu').style.width=Math.min(100,(player.tps||0)/mx*100)+'%';$('fEle').style.width=Math.min(100,forca.botTps/mx*100)+'%';
  // nomes sobre as duas bikes
  [player,forca.bot].forEach((r,i)=>{const el=lbls[i];if(!r){el.style.display='none';return}pv.copy(r.mesh.position);pv.y+=1.95;pv.project(camera);
@@ -472,6 +493,7 @@ function paintForcaMenu(){if(!$('nmF'))return;$('nmF').value=me.name;document.qu
  document.querySelectorAll('[data-nivel]').forEach(b=>b.classList.toggle('on',b.dataset.nivel===forca.nivel));
  const pb=store.get('forca_pb_'+forca.nivel,null);$('fPb').textContent=pb==null?'Ainda sem vitória nesse nível':'⭐ Vitória mais rápida: '+fmtT(pb)}
 $('nmF').addEventListener('input',e=>{me.name=e.target.value.slice(0,18);store.set('name',me.name)});
+$('fjc').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sexf]');if(b){me.sex=b.dataset.sexf;store.set('sex',me.sex);paintForcaMenu()}});
 
 // ===== Som curto (sem arquivos) =====
