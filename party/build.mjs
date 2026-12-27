@@ -11,6 +11,6 @@ for(const [entry,tpl,name] of PAGES){
  const js=r.outputFiles[0].text.replaceAll('</script','<\\/script');
  writeFileSync(`${out}/public/${name}`,readFileSync(here+tpl,'utf8').replace('/*BUNDLE*/',()=>js));console.log(name,(js.length/1048576).toFixed(2)+' MB')}
 // Servidor: um arquivo só, legível (sem minificar), para o Cloudflare.
-const w=await build({entryPoints:[here+'server/worker.mjs'],bundle:true,format:'esm',target:'es2022',write:false,legalComments:'none'});
+const w=await build({absWorkingDir:here,entryPoints:[here+'server/worker.mjs'],bundle:true,format:'esm',target:'es2022',write:false,legalComments:'none'});
 writeFileSync(out+'/worker.mjs','// GERADO a partir de rvilelas1984/bike-pop-race (party/server). Não edite aqui: edite lá e rode party/build.mjs --loja.\n'+w.outputFiles[0].text);
 console.log('worker.mjs ok →',out);
