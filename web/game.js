@@ -381,7 +381,7 @@ const FORCA={
  ganho:.34,           // quanto 1 toque/s de vantagem acelera o cabo
  freio:1.7,           // atrito do cabo (maior = mais "pesado")
  tempo:60,            // s; no fim do tempo vence quem estiver puxando mais longe
- camAltura:6.8,camLonge:8.6,camLado:1.8,camOlha:1.2,  // câmera
+ cam:{fov:38,folga:.8,altura:1.6,inclina:.24,subir:.13},  // câmera lateral: folga nas pontas (m), altura, quanto olha de cima, quanto as bikes sobem na tela
  niveis:{facil:{n:'Fácil',tps:5.2},medio:{n:'Médio',tps:7.2},dificil:{n:'Difícil',tps:9.2}},
  bot:{onda:.10,arrancada:.28,arrancadaCada:6.5,arrancadaDura:1.2,cansa:.08}};
 const forca={nivel:store.get('forca_nivel','medio'),pos:0,v:0,t:0,bot:null,botTps:0,lider:0,res:null};
@@ -398,8 +398,8 @@ const arenaF=new THREE.Group();
  const lado=(c,dx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(9,TW).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.22,depthWrite:false}));m.position.set(x+dx,.045,z);arenaF.add(m)};
  lado(0xff3fa4,-4.7);lado(0x35c8ff,4.7);
  const placa=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#ffd24a';c.fillRect(0,0,w,h);c.fillStyle='#1a1030';c.font='900 70px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('CENTRO',w/2,h/2+4)});
- for(const zz of [z-TW/2-1.6,z+TW/2+1.6]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,2.6,.18),lam(0xe9e4ff));p.position.set(x,1.3,zz);arenaF.add(p);
-  const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:placa,side:THREE.DoubleSide}));b.position.set(x,2.8,zz);b.rotation.y=-Math.PI/2;arenaF.add(b)}
+ for(const zz of [z+TW/2+1.6]){const p=new THREE.Mesh(new THREE.BoxGeometry(.18,2.6,.18),lam(0xe9e4ff));p.position.set(x,1.3,zz);arenaF.add(p);
+  const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:placa,side:THREE.DoubleSide}));b.position.set(x,2.8,zz);b.rotation.y=Math.PI;arenaF.add(b)}
  arenaF.visible=false;scene.add(arenaF)}
 function setupForca(){for(const r of riders)scene.remove(r.mesh);riders=[];sim.game='forca';
  const nv=FORCA.niveis[forca.nivel]||FORCA.niveis.medio,nome=BOT_NAMES[Math.random()*BOT_NAMES.length|0];
@@ -447,10 +447,13 @@ function sceneForca(dt){const x0=FX(),d=FORCA.dist,pX=x0-d-forca.pos,bX=x0+d-for
  sunL.target.position.set(x0,0,R);sunL.position.set(x0,0,R).addScaledVector(SHDIR,60);
  // câmera: alta, do lado de dentro da pista, olhando as duas bikes e a torcida ao fundo
  const k=sim.phase==='done'?Math.min(1,sim.endT/2):0;
- // de frente para você: você pedala na direção da tela; o cabo e o adversário ficam atrás, depois da linha do centro
- camF.set(pX-FORCA.camLonge-k*1.5,FORCA.camAltura+k,R-FORCA.camLado-k*2);lookF.set(pX+FORCA.camOlha,.4,R);
+ // na lateral: as duas bikes de perfil, o cabo atravessando a tela e a torcida ao fundo.
+ // A distância é calculada pela largura da tela, para as duas bikes caberem inteiras em qualquer celular.
+ const C=FORCA.cam,vf=C.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect),meia=FORCA.dist+FORCA.bike+C.folga;
+ const D=meia/Math.tan(hf/2)*(1-.22*k),mid=(pX+bX)/2;
+ camF.set(mid,C.altura+D*C.inclina,R-D);lookF.set(mid,.9-D*Math.tan(vf*C.subir),R);
  camPos.lerp(camF,Math.min(1,dt*3));if(camPos.distanceTo(camF)>40)camPos.copy(camF);camera.position.copy(camPos);camera.lookAt(lookF);
- if(Math.abs(camera.fov-50)>.1){camera.fov=50;camera.updateProjectionMatrix()}}
+ if(Math.abs(camera.fov-C.fov)>.1){camera.fov=C.fov;camera.updateProjectionMatrix()}}
 function hudForca(){if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;
  const lim=FORCA.dist+FORCA.bike,p=Math.max(-1,Math.min(1,forca.pos/lim));
  $('fNo').style.left=(50+p*50)+'%';$('fFill').style.left=p<0?(50+p*50)+'%':'50%';$('fFill').style.width=Math.abs(p*50)+'%';$('fFill').className=p>=0?'me':'bot';
