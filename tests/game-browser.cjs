@@ -3,7 +3,7 @@
 // 2) Dois celulares na mesma sala: A cria, B entra pelo código, A larga, os dois pedalam e veem um ao outro.
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const path=require('path');const url='file://'+path.resolve(__dirname,'../app/src/main/assets/index.html')+'?srv=ws://127.0.0.1:8799';const assert=require('assert');const errs=[];
-const mk=async(name,sex)=>{const p=await b.newPage({viewport:{width:412,height:860},hasTouch:true});p.on('pageerror',x=>errs.push(name+': '+x.message));await p.goto(url);await p.evaluate(()=>window.__ready);await p.fill('#nm',name);if(sex==='f')await p.click('[data-sex=f]');return p};
+const mk=async(name,sex)=>{const p=await b.newPage({viewport:{width:412,height:860},hasTouch:true});p.on('pageerror',x=>errs.push(name+': '+x.message));await p.goto(url);await p.evaluate(()=>window.__ready);if(!(await p.isVisible('#jogos')))throw new Error('tela inicial deveria ser a lista de jogos');await p.click('#abrirRace');await p.fill('#nm',name);if(sex==='f')await p.click('[data-sex=f]');return p};
 
 const S=await mk('Solo','m');await S.click('[data-goal="200"]');await S.click('[data-bots="3"]');await S.click('#goBots');await S.waitForFunction(()=>__game.sim.phase==='race');
 for(let i=0;i<24;i++){await S.touchscreen.tap(i%2?310:100,700);await S.waitForTimeout(90)}

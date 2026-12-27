@@ -78,7 +78,11 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
 #resList p em{font-style:normal;color:#ffd24a;font-variant-numeric:tabular-nums}#resList p.me{background:rgba(255,63,164,.25);border-radius:18px}
 #resPb{font:900 32px system-ui;color:#7dff9a;margin-top:18px;text-align:center}
 #fps{position:absolute;left:20px;bottom:6px;font:700 20px system-ui;color:#ffffff66;pointer-events:none}
-.big.party{background:linear-gradient(90deg,#ff3fa4,#7a4dff);color:#fff;box-shadow:0 6px 0 #4a1a8a}
+.jogo{width:100%;display:flex;align-items:center;gap:26px;text-align:left;border:0;border-radius:36px;padding:34px 30px;margin-top:30px;color:#fff;font:inherit;box-shadow:0 10px 0 rgba(0,0,0,.35)}
+.jogo.race{background:linear-gradient(120deg,#ff3fa4,#ff8a3d)}.jogo.party{background:linear-gradient(120deg,#7a4dff,#35c8ff)}
+.jogo b{font-size:110px;line-height:1;filter:drop-shadow(0 6px 6px #0006)}.jogo span{flex:1;display:flex;flex-direction:column;gap:10px}
+.jogo strong{font:900 italic 58px/1 system-ui;text-shadow:0 4px 0 #0004}.jogo em{font:700 30px/1.25 system-ui;font-style:normal;opacity:.95}.jogo i{font:900 80px system-ui;font-style:normal;opacity:.8}
+.voltaJogos{position:absolute;left:36px;top:40px;border:0;border-radius:24px;padding:14px 26px;font:800 32px system-ui;color:#fff;background:#0008;z-index:2}
 </style></head><body>
 <div id="wrap">
 <canvas id="gl"></canvas>
@@ -95,7 +99,15 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
 </div>
 <div id="pads" hidden><div class="pad" id="padL"><b>👈</b><span>ESQUERDO</span></div><div class="pad" id="padR"><b>👉</b><span>DIREITO</span></div></div>
 
-<section class="scr" id="menu">
+<section class="scr" id="jogos">
+ <div class="logo">BIKE <i>POP</i><small>ESCOLHA O JOGO</small></div>
+ <div class="sp"></div>
+ <button class="jogo race" id="abrirRace"><b>🚴</b><span><strong>Bike Pop Race</strong><em>Corrida de bike pedalando com os polegares · contra bots ou com um amigo</em></span><i>›</i></button>
+ <button class="jogo party" id="goParty"><b>🎉</b><span><strong>POP PARTY</strong><em>Rei da Arena · empurre os outros para fora · contra virtuais ou com até 12 amigos</em></span><i>›</i></button>
+</section>
+
+<section class="scr" id="menu" hidden>
+ <button class="voltaJogos" id="toJogos">← Jogos</button>
  <div class="logo">BIKE <i>POP</i><br>RACE<small>PEDALE COM OS POLEGARES</small></div>
  <div class="sp"></div>
  <div class="card panel"><h3>SEU NOME E CICLISTA</h3><input id="nm" maxlength="18" placeholder="Seu nome" autocomplete="off">
@@ -104,7 +116,6 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
  <button class="big" id="goBots">🤖 Correr contra bots</button>
  <button class="big alt" id="goRoom">👊 Criar sala para um amigo</button>
  <div class="join"><input id="jc" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="big" id="goJoin">Entrar</button></div>
- <button class="big party" id="goParty">🎉 POP PARTY · Rei da Arena</button>
 </section>
 
 <section class="scr" id="room" hidden>
