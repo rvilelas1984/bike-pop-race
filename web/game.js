@@ -348,6 +348,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.goal){sim.mode='distance';sim.goal=Number(d.goal)}if(d.dur){sim.mode='time';sim.dur=Number(d.dur)}if(d.bots)sim.bots=Number(d.bots);
  if(b.id==='goBots'){netClose();setupRace()}
  if(b.id==='goParty'){netClose();location.href='party.html'}
+ if(b.id==='abrirRace'){location.hash='race'}
+ if(b.id==='toJogos'){history.length>1&&location.hash==='#race'?history.back():(location.hash='')}
  if(b.id==='goRoom')openRoom(newCode(),true);
  if(b.id==='goJoin'){const c=$('jc').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{4}$/.test(c)){$('jc').classList.add('bad');return}$('jc').classList.remove('bad');openRoom(c,false)}
  if(b.id==='rShare'){const txt='🚴 Bora correr no Bike Pop Race? Abra o jogo, toque em Entrar e digite o código da sala: '+NET.room;
@@ -376,5 +378,8 @@ function loop(now){const raw=Math.min(.25,(now-last)/1000);last=now;const dt=Mat
  if((fpsT+=raw)>.5){fpsT=0;$('fps').textContent=Math.round(fpsAvg)+' fps · '+QS[qi].n}
  requestAnimationFrame(loop)}
 camRef=camera;
-window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();show('menu');requestAnimationFrame(loop)});
+window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();telaInicial();requestAnimationFrame(loop)});
+// Tela inicial = lista de jogos; #race abre o menu do Bike Pop Race (o voltar do Android volta para a lista)
+function telaInicial(){if(sim.phase!=='menu'&&sim.phase)return;show(location.hash==='#race'||QP.get('room')||QP.get('sala')?'menu':'jogos')}
+addEventListener('hashchange',()=>{if(!$('menu').hidden||!$('jogos').hidden)show(location.hash==='#race'?'menu':'jogos')});
 window.__game={sim,riders:()=>riders,tap,step,setupRace,CFG,player:()=>player,NET,openRoom};
