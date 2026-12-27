@@ -108,8 +108,8 @@ function enterPhase(ph,s){const me=eu();
 // ===== Lance (animação calculada pela sala) =====
 // Seta grossa (bem visível na tela pequena)
 function seta(angle,x,z,len,color){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,depthTest:false});
- const haste=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.1,len-.9),.12,.34),m);haste.position.x=Math.max(.1,len-.9)/2;
- const ponta=new THREE.Mesh(new THREE.ConeGeometry(.6,.95,16).rotateZ(-Math.PI/2),m);ponta.position.x=len-.47;g.add(haste,ponta);
+ const haste=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.1,len-1.2),.14,.5),m);haste.position.x=Math.max(.1,len-1.2)/2;
+ const ponta=new THREE.Mesh(new THREE.ConeGeometry(.85,1.25,16).rotateZ(-Math.PI/2),m);ponta.position.x=len-.62;g.add(haste,ponta);
  g.position.set(x,.45,z);g.rotation.y=-angle;g.renderOrder=5;haste.renderOrder=5;ponta.renderOrder=5;return g}
 const arrows=[];function clearArrows(){for(const a of arrows)scene.remove(a);arrows.length=0}
 function onPlay(m){if(!m.frames)return;show('hud');mira.esconde();G.play=m;G.phase='reveal';G.revealT=1;G.t=0;G.ei=0;G.slow=1;G.slowT=null;cam='aim';
@@ -169,15 +169,33 @@ const mira={drag:false,sx:0,sy:0,angle:0,power:0,seta:null,
  esconde(){$('aim').hidden=true;this.limpa()},limpa(){if(this.seta){scene.remove(this.seta);this.seta=null}},
  barra(){$('powV').style.width=Math.round(this.power*100)+'%';$('powT').textContent=this.power>0?Math.round(this.power*100)+'%':'força'},
  ativo(){return S?.phase==='aim'&&eu()?.s?.alive&&!eu()?.s?.aimed&&!G.sent},
- down(e){if(!this.ativo())return;this.drag=true;this.sx=e.clientX;this.sy=e.clientY;this.power=0},
- move(e){if(!this.drag)return;const a=noChao(this.sx,this.sy),b=noChao(e.clientX,e.clientY);if(!a||!b)return;
+ down(e){if(!this.ativo())return;this.drag=true;this.sx=e.clientX;this.sy=e.clientY;this.fx=e.clientX;this.fy=e.clientY;this.power=0;dica.usou()},
+ move(e){if(!this.drag)return;this.fx=e.clientX;this.fy=e.clientY;const a=noChao(this.sx,this.sy),b=noChao(e.clientX,e.clientY);if(!a||!b)return;
   const L=Math.hypot(e.clientX-this.sx,e.clientY-this.sy);if(L<6){this.power=0;this.limpa();this.barra();return}
   const p=Math.min(1,L/(Math.min(innerWidth,innerHeight)*.42));if(Math.floor(p*10)!==Math.floor(this.power*10))vib(5);this.power=p;this.angle=Math.atan2(a.z-b.z,a.x-b.x);this.desenha();this.barra()},
- up(){if(!this.drag)return;this.drag=false;if(this.power>.05){$('aimOk').disabled=false;$('aimOk').textContent='✅ Confirmar lançamento';vib(20)}else{this.power=0;this.limpa();this.barra()}},
+ up(){if(!this.drag)return;this.drag=false;elastico.solta(this.power);if(this.power>.05){$('aimOk').disabled=false;$('aimOk').textContent='✅ Confirmar lançamento';vib(20)}else{this.power=0;this.limpa();this.barra()}},
  desenha(){const me=eu();if(!me)return;this.limpa();const col=this.power>.75?0xff3b3b:this.power>.4?0xffd84a:0x7dff6b;
-  this.seta=seta(this.angle,me.x,me.z,1.2+this.power*4.5,col);scene.add(this.seta);
+  this.seta=seta(this.angle,me.x,me.z,1.6+this.power*6,col);scene.add(this.seta);
   me.mesh.rotation.y=Math.atan2(Math.cos(this.angle),Math.sin(this.angle))},
- confirma(){if(G.sent||this.power<=.05||!this.ativo())return;G.sent=true;net.send({type:'aim',angle:this.angle,power:this.power});vib(40);sfx('lock');this.esconde();paintHud()}};
+ confirma(){if(G.sent||this.power<=.05||!this.ativo())return;G.sent=true;dica.acertou();net.send({type:'aim',angle:this.angle,power:this.power});vib(40);sfx('lock');this.esconde();paintHud()}};
+// ----- Linha elástica: do seu boneco até o dedo, como a borracha de um estilingue -----
+const elastico={svg:$('elastico'),t:0,soltando:0,
+ passo(dt){const me=eu(),on=mira.drag&&me&&!me.dead;if(!on&&this.soltando<=0){this.svg.style.display='none';return}
+  tmpV.set(me?me.x:0,.6,me?me.z:0).project(camera);const bx=(tmpV.x+1)/2*innerWidth,by=(1-tmpV.y)/2*innerHeight;
+  let fx=mira.fx,fy=mira.fy;if(!on){this.soltando-=dt;const k=Math.max(0,this.soltando/.18);fx=bx+(this.rx-bx)*k;fy=by+(this.ry-by)*k}
+  const p=on?mira.power:0,col=p>.75?'#ff3b3b':p>.4?'#ffd84a':'#7dff6b',w=Math.max(4,13-p*8),dx=fx-bx,dy=fy-by,L=Math.hypot(dx,dy)||1,nx=-dy/L*16,ny=dx/L*16;
+  this.svg.style.display='block';this.svg.setAttribute('viewBox',`0 0 ${innerWidth} ${innerHeight}`);
+  this.svg.innerHTML=`<line x1="${bx+nx}" y1="${by+ny}" x2="${fx}" y2="${fy}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity=".9"/><line x1="${bx-nx}" y1="${by-ny}" x2="${fx}" y2="${fy}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity=".9"/>`+
+   `<circle cx="${bx}" cy="${by}" r="9" fill="#fff" opacity=".85"/><circle cx="${fx}" cy="${fy}" r="${on?26:18}" fill="${col}" stroke="#fff" stroke-width="5"/>`},
+ solta(p){if(p<=.05)return;this.rx=mira.fx;this.ry=mira.fy;this.soltando=.18;sfx('lock')}};
+// ----- Mão animada: mostra o gesto até a pessoa acertar duas vezes -----
+const dica={vezes:+store.get('pp_dica')||0,el:$('dica'),
+ passo(){const me=eu();const ver=this.vezes<2&&mira.ativo()&&!mira.drag&&mira.power<=.05&&tela==='hud'&&!G.sent;this.el.hidden=!ver;if(!ver||!me)return;
+  tmpV.set(me.x,.6,me.z).project(camera);const bx=(tmpV.x+1)/2*innerWidth,by=(1-tmpV.y)/2*innerHeight;
+  // o gesto começa perto do boneco e puxa para baixo/trás (o boneco vai para cima)
+  const sy=Math.min(innerHeight*.62,by+40);this.el.style.setProperty('--x',bx+'px');this.el.style.setProperty('--y',sy+'px');this.el.style.setProperty('--d',Math.min(150,innerHeight*.18)+'px')},
+ usou(){},
+ acertou(){this.vezes++;store.set('pp_dica',this.vezes)}};
 const toque=$('touch');
 toque.addEventListener('pointerdown',e=>{toque.setPointerCapture(e.pointerId);mira.down(e)});toque.addEventListener('pointermove',e=>mira.move(e));
 toque.addEventListener('pointerup',()=>mira.up());toque.addEventListener('pointercancel',()=>mira.up());
@@ -243,7 +261,7 @@ function loop(now){const raw=Math.min(.25,(now-last)/1000);last=now;const dt=Mat
   if(m.userData.anim==='hit'&&m.userData.animT>.5)setAnim(m,G.phase==='go'?'fly':'idle');animChar(m,dt)}
  const me=eu();meRing.visible=tela==='hud'&&!!me&&me.s.inGame&&!me.dead&&me.mesh.visible;if(meRing.visible){meRing.position.set(me.x,.04,me.z);meRing.material.color.set(me.s.cor)}
  for(const m of menuMeshes){animChar(m,dt);if(m.userData.anim!=='dance'&&m.userData.animT>2.4)setAnim(m,'dance')}
- C.anim(dt,now);C.stepFx(dt);stepCam(dt);renderer.render(scene,camera);stepLabels();
+ C.anim(dt,now);C.stepFx(dt);stepCam(dt);renderer.render(scene,camera);stepLabels();elastico.passo(dt);dica.passo();
  requestAnimationFrame(loop)}
 resize();
 const codeURL=(location.pathname.match(/\/jogo\/([A-Za-z0-9]{4})/)?.[1]||new URLSearchParams(location.search).get('sala')||'').toUpperCase();

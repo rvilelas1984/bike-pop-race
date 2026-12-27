@@ -77,6 +77,14 @@ h4{font:900 13px system-ui;letter-spacing:2px;color:#cdbff0;margin:8px 0 6px}
 #res .btn{margin-top:10px}#rWait{font:800 15px system-ui;color:#cdbff0;margin-top:10px}
 #net{position:fixed;left:0;right:0;top:0;background:#ff3b6b;text-align:center;font:900 14px system-ui;padding:6px;z-index:9}
 #toast{position:fixed;left:16px;right:16px;bottom:120px;background:#ff3b6b;text-align:center;font:900 16px system-ui;padding:12px;border-radius:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+#dica[hidden]{display:none}
+#elastico{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#dica{position:fixed;inset:0;pointer-events:none;z-index:4;--x:50vw;--y:55vh;--d:140px}
+#dica .mao{position:fixed;left:var(--x);top:var(--y);font-size:64px;transform:translate(-30%,0);filter:drop-shadow(0 4px 6px #000a);animation:puxa 1.8s ease-in-out infinite}
+#dica .trilha{position:fixed;left:var(--x);top:var(--y);width:0;height:var(--d);border-left:6px dashed #ffffffaa;transform-origin:top;animation:trilha 1.8s ease-in-out infinite}
+#dica p{position:fixed;left:var(--x);top:calc(var(--y) + var(--d) + 70px);transform:translateX(-50%);font:900 20px/1.15 system-ui;text-align:center;white-space:nowrap;background:#ff3fa4;border-radius:14px;padding:6px 14px;box-shadow:0 4px 0 #8a1a5a}
+@keyframes puxa{0%,10%{transform:translate(-30%,0) scale(1.15);opacity:0}20%{opacity:1;transform:translate(-30%,0) scale(1)}65%{transform:translate(-30%,var(--d)) scale(1);opacity:1}75%{transform:translate(-30%,var(--d)) scale(1.1);opacity:1}100%{transform:translate(-30%,var(--d));opacity:0}}
+@keyframes trilha{0%,20%{transform:scaleY(0);opacity:1}65%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="labels" hidden></div>
@@ -122,6 +130,8 @@ h4{font:900 13px system-ui;letter-spacing:2px;color:#cdbff0;margin:8px 0 6px}
  <div id="res" class="glass" hidden><h2>👑 REI DA ARENA</h2><div id="rMeu"></div><div id="rList"></div>
   <button class="btn" id="rAgain">🔁 Jogar de novo</button><p id="rWait">Aguarde quem criou a sala…</p><button class="link" id="rSair">Sair</button></div>
 </section>
+<svg id="elastico" style="display:none"></svg>
+<div id="dica" hidden><div class="trilha"></div><div class="mao">👆</div><p>Puxe para trás<br>e solte!</p></div>
 <div id="feed"></div><div id="banner"></div>
 <div class="cd" id="cd" hidden>3</div>
 <div id="toast"></div>
