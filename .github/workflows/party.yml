@@ -1,0 +1,35 @@
+name: POP PARTY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['party/**', 'tests/party-*', '.github/workflows/party.yml']
+  pull_request:
+    paths: ['party/**', 'tests/party-*', '.github/workflows/party.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gerar páginas e servidor
+        run: cd party && npm ci && node build.mjs
+      - name: Testes do servidor da sala
+        run: node --test party/server/party.test.mjs
+      - name: Teste no navegador (telão + 2 celulares + professor)
+        run: |
+          npm install --no-save ws@8.18.3 playwright@1.62.1
+          npx playwright install chromium
+          mkdir -p test-output
+          node tests/party-server.mjs > test-output/party-server.log 2>&1 &
+          sleep 1
+          node tests/party-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pop-party-teste
+          path: |
+            party/dist/public/
+            test-output/

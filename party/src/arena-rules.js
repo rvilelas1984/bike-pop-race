@@ -33,8 +33,12 @@ export function simulateRound(bodies,aims,R){for(const b of bodies){if(b.out)con
  const frames=[],events=[];let t=0;
  while(t<ARENA.tempoMax&&moving(bodies)){t+=ARENA.h;const ev=stepArena(bodies,R,t);for(const e of ev)events.push({...e,t});if(Math.round(t/ARENA.h)%6===0)frames.push({t,b:bodies.map(b=>[b.x,b.z,b.out?1:0])})}
  return {frames,events,dur:t}}
-// Classificação: quem ficou vivo é 1º; quem caiu depois fica na frente de quem caiu antes.
-export function ranking(players){return [...players].sort((a,b)=>(b.alive?1e9:b.outAt)-(a.alive?1e9:a.outAt))}
+// Classificação: quem ficou vivo vem antes (empate: mais perto do centro); quem caiu depois fica na frente de quem caiu antes.
+const nota=p=>p.alive?1e9-Math.hypot(p.x||0,p.z||0):p.outAt||0;
+export function ranking(players){return [...players].sort((a,b)=>nota(b)-nota(a))}
+// Raio inicial conforme o número de jogadores (até 34 cabem na arena).
+export const arenaR0=n=>Math.max(ARENA.raio0,+(2.6*Math.sqrt(n)+1.5).toFixed(2));
+export const RODADAS_MAX=12;
 export const PREMIO=[10,6,4,2,1];
 // Mira dos jogadores virtuais: mira em quem está mais perto da borda ou no centro, com erro.
 export function botAim(me,others,R,rnd=Math.random){const alvos=others.filter(o=>!o.out&&o.id!==me.id);let ang,pw;
