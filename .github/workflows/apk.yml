@@ -37,6 +37,7 @@ jobs:
           node tests/game-browser.cjs
           node tests/forca-browser.cjs
           node tests/forca-sala.cjs
+          node tests/forca-tv.cjs
       - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify APK

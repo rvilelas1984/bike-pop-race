@@ -84,6 +84,22 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
 .jogo strong{font:900 italic 58px/1 system-ui;text-shadow:0 4px 0 #0004}.jogo em{font:700 30px/1.25 system-ui;font-style:normal;opacity:.95}.jogo i{font:900 80px system-ui;font-style:normal;opacity:.8}
 .jogo.forca{background:linear-gradient(120deg,#ffb800,#ff4d4d)}
 .how{font:700 30px/1.35 system-ui;color:#e6defc}.pbF{font:800 28px system-ui;color:#ffd24a;margin-top:14px;text-align:center}
+#tvHud{display:none}.tv #tvHud{display:block}.tv #fHud,.tv #tip,.tv #warn,.tv #fps{display:none!important}.tv #feed{top:250px}
+.tvTop{position:absolute;left:40px;right:40px;top:30px;display:flex;gap:30px;align-items:center}
+.tvMarca{font:900 54px system-ui;letter-spacing:2px;line-height:1;text-shadow:0 4px 14px #000a}.tvMarca b{color:#ff58ae}.tvMarca small{display:block;font:900 20px system-ui;letter-spacing:5px;color:#ffd24a;margin-top:6px}
+.tvPlaca{flex:1;background:rgba(14,9,36,.82);border:3px solid rgba(255,255,255,.14);border-radius:28px;padding:18px 30px}
+.tvNomes{display:flex;justify-content:space-between;align-items:center;font:900 38px system-ui}.tvNomes span{display:flex;align-items:center;gap:12px}.tvNomes i{width:22px;height:22px;border-radius:50%}
+.tvNomes .a{color:#ff7ac0}.tvNomes .a i{background:#ff3fa4}.tvNomes .b{color:#7eeaff}.tvNomes .b i{background:#35e0ff}#tTempo{font:900 50px system-ui;color:#fff}
+.tvCabo{position:relative;height:30px;margin-top:14px;border-radius:15px;background:linear-gradient(90deg,#1b3a66,#2a1f4d 50%,#5a1a46)}
+.tvCabo i{position:absolute;top:0;bottom:0;border-radius:15px}.tvCabo i.a{background:#ff3fa4}.tvCabo i.b{background:#35e0ff}
+.tvCabo em{position:absolute;left:50%;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#ffd24a;border-radius:3px}
+.tvCabo b{position:absolute;top:-10px;width:34px;height:50px;margin-left:-17px;background:#ff3a5c;border:4px solid #fff;border-radius:10px}
+.tvRpm{position:absolute;bottom:40px;background:rgba(14,9,36,.85);border:3px solid rgba(255,255,255,.14);border-radius:28px;padding:14px 34px;text-align:center;min-width:230px}
+.tvRpm small{display:block;font:900 22px system-ui;letter-spacing:4px;opacity:.75}.tvRpm b{font:900 84px system-ui;line-height:1}
+.tvRpm.a{right:40px}.tvRpm.a b{color:#ff7ac0}.tvRpm.b{left:40px}.tvRpm.b b{color:#7eeaff}
+#tEsp{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:#ffd24a;color:#1a1030;font:900 38px system-ui;padding:18px 40px;border-radius:40px;white-space:nowrap}
+#tvFim{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);white-space:nowrap;padding:24px 70px!important;background:rgba(14,9,36,.92);border:4px solid #ffd24a;border-radius:40px;padding:40px 80px;text-align:center}
+#tvFim small{display:block;font:900 34px system-ui;letter-spacing:6px;color:#ffd24a}#tvFim b{display:block;font:900 80px system-ui;margin:4px 0}#tvFim span{font:800 34px system-ui;opacity:.85}#tvFim em{display:block;font:800 28px system-ui;font-style:normal;color:#ffd24a;margin-top:6px}#tvFim em:empty{display:none}.tv .lbl.eq{font-size:24px;padding:4px 10px}
 #fHud{display:none}#wrap.forca #fHud{display:block}#wrap.forca #hTop,#wrap.forca #track,#wrap.forca #speedo{display:none}
 .fTop{position:absolute;left:30px;right:30px;top:46px;padding:20px 28px}
 .fNomes{display:flex;justify-content:space-between;align-items:center;font:900 34px system-ui}.fNomes .b{color:#9ff2ff}.fNomes .m{color:#ff9ad5}#fTempo{font:900 44px system-ui;font-variant-numeric:tabular-nums}
@@ -111,6 +127,14 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
    <div class="fCabo"><i id="fFill"></i><em></em><b id="fNo"></b></div>
    <div class="fZonas"><span>◀ ele ganha</span><span>CENTRO</span><span>você ganha ▶</span></div></div>
   <div class="panel fForca"><small>SUA FORÇA</small><div class="fBar"><i id="fEu" class="me"></i></div><small>ADVERSÁRIO</small><div class="fBar"><i id="fEle" class="bot"></i></div></div>
+ </div>
+ <div id="tvHud">
+  <div class="tvTop"><div class="tvMarca">POP <b>PLAY</b><small>CABO DE GUERRA</small></div>
+   <div class="tvPlaca"><div class="tvNomes"><span class="b"><i></i><b id="tNb">Bike ?</b></span><span id="tTempo">1:00</span><span class="a"><b id="tNa">Bike ?</b><i></i></span></div>
+    <div class="tvCabo"><i id="tFill"></i><em></em><b id="tNo"></b></div></div></div>
+  <div class="tvRpm b"><small id="tMb">RPM</small><b id="tRb">0</b></div><div class="tvRpm a"><small id="tMa">RPM</small><b id="tRa">0</b></div>
+  <div id="tEsp">Prontos? O professor dá a largada pelo tablet</div>
+  <div id="tvFim" hidden><small>🏆 VENCEDOR</small><b id="tvVenc">—</b><span id="tvComo"></span><em id="tvBikes"></em></div>
  </div>
  <div id="tip">👍 Alterne os polegares rápido!</div>
  <div id="warn">⚠️ Alterne! Esquerdo → direito</div>
