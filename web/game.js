@@ -8,11 +8,15 @@ import {loadPop,makePopCyclist,posePop} from './popmodel.js';
 
 const $=id=>document.getElementById(id);
 const QP=new URLSearchParams(location.search);
-const W=1080,V=(x,y,z)=>new THREE.Vector3(x,y,z);let H=1920;
+// ?tv=1: telão do Pop Play (Pop Live). Tela 1920x1080 deitada, sem polegares: as duas bikes são puxadas pelo RPM
+// das bikes de verdade, que o tablet manda (postMessage ou window.__tv).
+const TV=new URLSearchParams(location.search).has('tv');
+const W=TV?1920:1080,V=(x,y,z)=>new THREE.Vector3(x,y,z);let H=TV?1080:1920;
 const wrap=$('wrap');let stageScale=1,camRef=null;
 // Largura fixa de 1080 px; a altura acompanha o celular (9:16, 9:19,5…), sem faixas pretas.
-function fit(){H=Math.max(1500,Math.min(2600,Math.round(W*innerHeight/innerWidth)));wrap.style.height=H+'px';stageScale=innerWidth/W;wrap.style.transform='scale('+stageScale+')';if(camRef){camRef.aspect=W/H;camRef.updateProjectionMatrix();applyQ()}}
-addEventListener('resize',fit);fit();
+function fit(){if(TV){H=1080;stageScale=Math.min(innerWidth/W,innerHeight/H);Object.assign(wrap.style,{width:W+'px',height:H+'px',left:(innerWidth-W*stageScale)/2+'px',top:(innerHeight-H*stageScale)/2+'px',transform:'scale('+stageScale+')'});if(camRef){camRef.aspect=W/H;camRef.updateProjectionMatrix();applyQ()}return}
+ H=Math.max(1500,Math.min(2600,Math.round(W*innerHeight/innerWidth)));wrap.style.height=H+'px';stageScale=innerWidth/W;wrap.style.transform='scale('+stageScale+')';if(camRef){camRef.aspect=W/H;camRef.updateProjectionMatrix();applyQ()}}
+if(TV)wrap.classList.add('tv');addEventListener('resize',fit);fit();
 // ===== Circuito oval =====
 // Reta principal (largada/chegada) em z=+R, sentido +x; curvas de raio R. Volta ≈ 800 m.
 const L=210,R=62,LAP=2*L+2*Math.PI*R,TW=15,LANES=6,LANE_W=2;
@@ -273,7 +277,7 @@ function updateScene(dt){if(sim.game==='forca')return sceneForca(dt);placeFinish
 // ===== HUD =====
 const lbls=[];for(let i=0;i<6;i++){const d=document.createElement('div');d.className='lbl';$('labels').appendChild(d);lbls.push(d)}
 const pv=V(0,0,0);
-function hud(){if(sim.game==='forca')return hudForca();if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;const o=ordered(),pos=o.indexOf(player)+1;
+function hud(){if(sim.game==='forca')return TV?hudTV():hudForca();if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;const o=ordered(),pos=o.indexOf(player)+1;
  $('hPos').innerHTML=pos+'<small>º/'+riders.length+'</small>';
  if(sim.mode==='distance'){$('hMain').textContent=fmtM(Math.min(sim.goal,player.dist))+' / '+fmtM(sim.goal)+' m';$('hBar').style.width=Math.max(0,Math.min(100,player.dist/sim.goal*100))+'%';$('hSub').textContent='⏱ '+fmtT(sim.t)}
  else{const left=Math.max(0,sim.dur-sim.t);$('hMain').textContent=fmtT(left);$('hBar').style.width=Math.min(100,sim.t/sim.dur*100)+'%';$('hSub').textContent=fmtM(player.dist)+' m'}
@@ -388,6 +392,8 @@ const FORCA={
  ganho:.34,           // quanto 1 toque/s de vantagem acelera o cabo
  freio:1.7,           // atrito do cabo (maior = mais "pesado")
  tempo:60,            // s; no fim do tempo vence quem estiver puxando mais longe
+ tv:{rpmTps:1/12,suave:2.5,folga:2.2,subir:-.07,fila:5,passo:1.9,linha:2.6},  // equipes: até 'fila' bikes em fila, 'passo' m entre elas, nova fila 'linha' m mais ao fundo
+ // telão: 12 rpm valem 1 toque/s; suavização do RPM do sensor; folga da câmera nas pontas (m)
  cam:{fov:38,folga:.8,altura:1.6,inclina:.24,subir:.13},  // câmera lateral: folga nas pontas (m), altura, quanto olha de cima, quanto as bikes sobem na tela
  niveis:{facil:{n:'Fácil',tps:5.2},medio:{n:'Médio',tps:7.2},dificil:{n:'Difícil',tps:9.2}},
  bot:{onda:.10,arrancada:.28,arrancadaCada:6.5,arrancadaDura:1.2,cansa:.08}};
@@ -421,32 +427,37 @@ function setupForca(st){for(const r of riders)scene.remove(r.mesh);riders=[];sim
 function sairForca(){sim.game=null;sim.phase='menu';cabo.visible=arenaF.visible=false;finishAt=null;menuScene();paintForcaMenu();show('forcaMenu')}
 function botForca(t){const b=FORCA.bot;let f=forca.tps*(1+b.onda*Math.sin(t*.9+forca.ph)+b.onda*.6*Math.sin(t*2.3+forca.ph*2));
  if((t+forca.ph)%b.arrancadaCada<b.arrancadaDura&&t>2)f*=1+b.arrancada;if(t>15)f*=1-b.cansa;return t<1.2?f*t/1.2:f}
-function stepForca(dt){const now=performance.now()/1000;
- if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);if(sim.at)sim.cd=(sim.at-srvNow())/1000;else sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed('💪 PUXA! Alterne os polegares')}return}
+function stepForca(dt){const now=performance.now()/1000;if(TV){const k=Math.min(1,dt*FORCA.tv.suave);tvR.sa+=(tvR.a-tvR.sa)*k;tvR.sb+=(tvR.b-tvR.sb)*k;
+  // cada bike gira no próprio RPM (no fim, quem perdeu é arrastado de ré)
+  for(const r of riders){r.rpmS+=((tvRpm[r.bike]||0)-r.rpmS)*k;const perdeu=sim.phase==='done'&&(forca.res==='win')===(r.kind==='bot');r.pedal+=perdeu?dt*3:r.rpmS/30*Math.PI*dt}
+  if(sim.phase==='espera')return}
+ if(sim.phase==='countdown'){const b=Math.ceil(sim.cd);if(sim.at)sim.cd=(sim.at-srvNow())/1000;else sim.cd-=dt;if(Math.ceil(sim.cd)!==b&&sim.cd>0)beep(440);if(sim.cd<=0){sim.phase='race';sim.t=0;beep(880);feed(TV?'💪 PUXA! Pedalem forte!':'💪 PUXA! Alterne os polegares')}return}
  if(sim.phase==='race'){sim.t=sim.at?Math.max(sim.t,(srvNow()-sim.at)/1000):sim.t+dt;forca.t=sim.t;
   if(autoPedal){autoT+=dt;const rate=+QP.get('auto')||8.5;while(autoT>1/rate){autoT-=1/rate;tap(lastSide==='L'?'R':'L')}tpsEma=rate}
-  const eu=cadence(now),op=forca.bot;player.tps=eu;
-  if(forca.net){const alvo=op.netKmh??0;forca.botTps+=(alvo-forca.botTps)*Math.min(1,dt*6)}else forca.botTps=botForca(sim.t);
+  const eu=TV?tvR.sa*FORCA.tv.rpmTps:cadence(now),op=forca.bot;player.tps=eu;
+  if(TV)forca.botTps=tvR.sb*FORCA.tv.rpmTps;else if(forca.net){const alvo=op.netKmh??0;forca.botTps+=(alvo-forca.botTps)*Math.min(1,dt*6)}else forca.botTps=botForca(sim.t);
   if(forca.net&&!forca.host){// o amigo segue a posição que vem de quem criou a sala (espelhada)
    const alvo=-(op.netD??0),antes=forca.pos;forca.pos+=(alvo-forca.pos)*Math.min(1,dt*8);forca.v=(forca.pos-antes)/Math.max(dt,1e-3);
    if(op.netFin!=null)return fimForcaJa(alvo>0?1:-1)}
+  else if(TV&&tvSeg){const antes=forca.pos;forca.pos+=(tvAlvo-forca.pos)*Math.min(1,dt*8);forca.v=(forca.pos-antes)/Math.max(dt,1e-3)}
   else{forca.v+=((eu-forca.botTps)*FORCA.ganho-forca.v*FORCA.freio)*dt;forca.pos+=forca.v*dt}
   if(forca.net&&(forca.sendT+=dt)>=CFG.envio){forca.sendT=0;netForca()}
   const lim=FORCA.dist+FORCA.bike,lider=Math.sign(Math.round(forca.pos*3));
-  if(lider!==forca.lider&&lider){forca.lider=lider;feed(lider>0?'🔥 Você está puxando!':'😬 Ele está puxando! Mais rápido!');if(CFG.vibrar&&navigator.vibrate)try{navigator.vibrate(lider>0?30:[40,40,40])}catch(e){}}
-  if(forca.net&&!forca.host){if(sim.t>=FORCA.tempo+6)fimForcaJa(forca.pos>0?1:-1)}
+  if(lider!==forca.lider&&lider){forca.lider=lider;feed(TV?'🔥 '+(lider>0?player:forca.bot).name+' está puxando!':lider>0?'🔥 Você está puxando!':'😬 Ele está puxando! Mais rápido!');if(CFG.vibrar&&navigator.vibrate)try{navigator.vibrate(lider>0?30:[40,40,40])}catch(e){}}
+  if(TV&&tvSeg){}  // no Pop Live quem decide o fim é o tablet
+  else if(forca.net&&!forca.host){if(sim.t>=FORCA.tempo+6)fimForcaJa(forca.pos>0?1:-1)}
   else if(forca.pos>=lim||forca.pos<=-lim||sim.t>=FORCA.tempo)fimForcaJa(forca.pos>0?1:-1)}
  else if(sim.phase==='done'){sim.endT+=dt;forca.v*=.9;if(forca.res==='win')forca.pos+=dt*.6;else forca.pos-=dt*.6}
  // pedaladas: você gira pelos toques; o bot pela força dele; quem perde é arrastado para trás
  if(player.pedalT!=null){player.pedal+=(player.pedalT-player.pedal)*Math.min(1,dt*14);if(player.pedalT-player.pedal>Math.PI*2)player.pedal=player.pedalT-Math.PI*2}
- const vb=sim.phase==='done'?(forca.res==='win'?0:6):forca.botTps;forca.bot.pedal+=vb*Math.PI*dt;
- if(sim.phase==='done'&&forca.res==='lose'){player.pedalT=null;player.pedal+=dt*3}
+ if(!TV){const vb=sim.phase==='done'?(forca.res==='win'?0:6):forca.botTps;forca.bot.pedal+=vb*Math.PI*dt;
+ if(sim.phase==='done'&&forca.res==='lose'){player.pedalT=null;player.pedal+=dt*3}}
  if(wrongT>0)wrongT-=dt}
 function netForca(){netRaw({type:'st',d:+(forca.host?forca.pos:0).toFixed(3),kmh:+(player.tps||0).toFixed(2),fin:forca.res?+sim.t.toFixed(2):null})}
 // lado: 1 = você venceu; wo = o outro saiu da sala
 function fimForcaJa(lado,wo){if(sim.phase==='done')return;const lim=FORCA.dist+FORCA.bike;forca.res=lado>0?'win':'lose';forca.wo=!!wo;
  if(!wo)forca.pos=Math.max(-lim,Math.min(lim,forca.pos));sim.phase='done';sim.endT=0;if(forca.net&&forca.host){netForca();netRaw({type:'end'})}fimForca()}
-function fimForca(){const won=forca.res==='win';beep(won?1200:300);
+function fimForca(){if(TV)return fimTV();const won=forca.res==='win';beep(won?1200:300);
  const key='forca_pb_'+forca.nivel,pb=forca.net?null:store.get(key,null),better=!forca.net&&won&&(pb==null||sim.t<pb);if(better)store.set(key,sim.t);
  feed(forca.wo?'👋 '+forca.bot.name+' saiu: vitória para você':won?'🏆 Você puxou '+forca.bot.name+' até o centro!':'💥 '+forca.bot.name+' te puxou até o centro');
  setTimeout(()=>{$('resT').textContent=won?'🏆 VITÓRIA!':'DERROTA';$('resS').textContent=forca.net?'Bike de Força · Sala '+NET.room:'Bike de Força · bot '+forca.nome;
@@ -456,23 +467,24 @@ function fimForca(){const won=forca.res==='win';beep(won?1200:300);
   $('resPb').textContent=forca.net?'':better?'⭐ Vitória mais rápida no '+forca.nome+': '+fmtT(sim.t):pb!=null?'Sua vitória mais rápida no '+forca.nome+': '+fmtT(pb):won?'':'Dica: alterne os polegares sem parar, o mais rápido que conseguir';
   $('again').textContent=forca.net?'🔁 Revanche (voltar à sala)':'🔁 Jogar de novo';show('result')},2200)}
 const camF=V(0,0,0),lookF=V(0,0,0);
-function placeF(r,x,dir){const g=r.mesh;g.position.set(x,.06,R);g.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,0);g.visible=true}
+function placeF(r,x,dir,fila){const g=r.mesh;g.position.set(x,.06,R+(fila||0)*FORCA.tv.linha);g.rotation.set(0,dir>0?Math.PI/2:-Math.PI/2,0);g.visible=true}
 function sceneForca(dt){const x0=FX(),d=FORCA.dist,pX=x0-d-forca.pos,bX=x0+d-forca.pos;
- if(player)placeF(player,pX,-1);if(forca.bot)placeF(forca.bot,bX,1);
+ if(TV){const T=FORCA.tv,col=i=>(i%T.fila)*T.passo+(Math.floor(i/T.fila)%2)*T.passo/2;tvTimes.a.forEach((r,i)=>placeF(r,pX-col(i),-1,Math.floor(i/T.fila)));tvTimes.b.forEach((r,i)=>placeF(r,bX+col(i),1,Math.floor(i/T.fila)));tvGomos()}
+ else{if(player)placeF(player,pX,-1);if(forca.bot)placeF(forca.bot,bX,1)}
  for(const r of riders)posePop(r.mesh,r.pedal,true);blobs.count=0;
  // cabo do selim de uma bike ao selim da outra (balança um pouco com a força)
  const a=V(pX+.62,.95,R),b=V(bX-.62,.95,R),c=cabo.userData.corda;cabo.position.copy(a).add(b).multiplyScalar(.5);c.scale.set(a.distanceTo(b),1,1);
  const sway=sim.phase==='race'?Math.sin(performance.now()/90)*.02*Math.min(1,Math.abs(forca.v)*3):0;cabo.position.y+=sway;
- cabo.userData.no.position.x=0;ring.position.set(pX,.12,R);
+ cabo.userData.no.position.x=0;ring.position.set(pX,.12,R);ring.visible=!TV;
  const jump=sim.phase==='done'||(sim.phase==='race'&&Math.abs(forca.pos)>1.5);for(const st of stands)st.userData.crowd.position.y=jump?Math.abs(Math.sin(performance.now()/160))*.25:0;
  sunL.target.position.set(x0,0,R);sunL.position.set(x0,0,R).addScaledVector(SHDIR,60);
  // câmera: alta, do lado de dentro da pista, olhando as duas bikes e a torcida ao fundo
  const k=sim.phase==='done'?Math.min(1,sim.endT/2):0;
  // na lateral: as duas bikes de perfil, o cabo atravessando a tela e a torcida ao fundo.
  // A distância é calculada pela largura da tela, para as duas bikes caberem inteiras em qualquer celular.
- const C=FORCA.cam,vf=C.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect),meia=FORCA.dist+FORCA.bike+C.folga;
- const D=meia/Math.tan(hf/2)*(1-.22*k),mid=(pX+bX)/2;
- camF.set(mid,C.altura+D*C.inclina,R-D);lookF.set(mid,.9-D*Math.tan(vf*C.subir),R);
+ const C=FORCA.cam,vf=C.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect),meia=FORCA.dist+FORCA.bike+C.folga+(TV?(Math.min(FORCA.tv.fila,Math.max(tvTimes.a.length,tvTimes.b.length))-1)*FORCA.tv.passo:0);
+ const D=(meia+(TV?FORCA.tv.folga:0))/Math.tan(hf/2)*(1-.22*k),mid=(pX+bX)/2,fundo=TV?Math.floor((Math.max(tvTimes.a.length,tvTimes.b.length)-1)/FORCA.tv.fila)*FORCA.tv.linha/2:0;
+ camF.set(mid,C.altura+D*C.inclina,R-D+fundo);lookF.set(mid,.9-D*Math.tan(vf*(TV?FORCA.tv.subir:C.subir)),R+fundo);
  camPos.lerp(camF,Math.min(1,dt*3));if(camPos.distanceTo(camF)>40)camPos.copy(camF);camera.position.copy(camPos);camera.lookAt(lookF);
  if(Math.abs(camera.fov-C.fov)>.1){camera.fov=C.fov;camera.updateProjectionMatrix()}}
 function hudForca(){if(sim.phase!=='race'&&sim.phase!=='countdown'&&sim.phase!=='done')return;
@@ -509,7 +521,63 @@ function loop(now){const raw=Math.min(.25,(now-last)/1000);last=now;const dt=Mat
  if((fpsT+=raw)>.5){fpsT=0;$('fps').textContent=Math.round(fpsAvg)+' fps · '+QS[qi].n}
  requestAnimationFrame(loop)}
 camRef=camera;
-window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();telaInicial();requestAnimationFrame(loop)});
+window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();if(TV){tvPreparar({});if(tvPend)tvEstado(tvPend)}else telaInicial();requestAnimationFrame(loop)});
+// ===== Telão do Pop Play: Cabo de Guerra com as bikes de verdade =====
+// Comandos (postMessage {pp:'forca',cmd,...} ou window.__tv.cmd(...)):
+//  preparar {a:{bike,nome,sex},b:{...},tempo}  · largar · rpm {a,b} · cancelar
+// O telão responde ao tablet (window.parent) com {pp:'forca',ev:'estado'|'fim',...}.
+// a = bike desafiante (lado direito, rosa); b = bike desafiada (lado esquerdo, azul).
+const tvR={a:0,b:0,sa:0,sb:0},tvCfg={a:[],b:[]},tvTimes={a:[],b:[]},tvRpm={};
+const tvLista=v=>(Array.isArray(v)?v:v&&typeof v==='object'?[v]:[]);  // sem limite: só o número de bikes na aula
+const tvUm=o=>(o.bike?'Bike '+o.bike:'Bike ?')+(o.nome?' · '+o.nome:'');
+// 1 contra 1: "Bike 12 · Ana"; em equipe: "Equipe Rosa" / "Equipe Azul"
+const tvNome=(l,lado)=>l.length>1?'Equipe '+(lado==='a'?'Rosa':'Azul'):tvUm(l[0]||{});
+// pedaços de cabo entre as bikes da mesma equipe
+const gomos=[];function tvGomos(){let n=0;for(const [l,dir] of [[tvTimes.a,-1],[tvTimes.b,1]])for(let i=1;i<l.length;i++){const r0=l[i-1].mesh.position,r1=l[i].mesh.position;if(Math.abs(r0.z-r1.z)>.1)continue;
+ let g=gomos[n];if(!g){g=cabo.userData.corda.clone();scene.add(g);gomos.push(g)}const a=V(r0.x+.62*dir,.95,r0.z),b=V(r1.x-.62*dir,.95,r1.z);g.position.copy(a).add(b).multiplyScalar(.5);g.scale.set(a.distanceTo(b),1,1);g.visible=true;n++}
+ for(;n<gomos.length;n++)gomos[n].visible=false}
+function tvPreparar(c){tvCfg.a=tvLista(c.a);tvCfg.b=tvLista(c.b);if(!tvCfg.a.length)tvCfg.a=[{}];if(!tvCfg.b.length)tvCfg.b=[{}];if(c.tempo)FORCA.tempo=Math.max(10,Math.min(600,+c.tempo||60));
+ for(const r of riders)scene.remove(r.mesh);riders=[];sim.game='forca';tvR.a=tvR.b=tvR.sa=tvR.sb=0;
+ const mk=(o,kind,kit,i)=>{const r=newRider({full:tvUm(o),sex:o.sex==='f'?'f':'m',kind,kit},i);r.bike=o.bike;r.rpmS=0;r.pedalT=null;return r};
+ tvTimes.a=tvCfg.a.map((o,i)=>mk(o,'me','verm',i*2));tvTimes.b=tvCfg.b.map((o,i)=>mk(o,'bot','azul',i*2+1));
+ player=tvTimes.a[0];forca.bot=tvTimes.b[0];riders=[...tvTimes.a,...tvTimes.b];player.name=tvNome(tvCfg.a,'a');forca.bot.name=tvNome(tvCfg.b,'b');
+ while(lbls.length<riders.length){const d=document.createElement('div');d.className='lbl';$('labels').appendChild(d);lbls.push(d)}
+ Object.assign(forca,{pos:0,v:0,t:0,botTps:0,lider:0,res:null,net:false,host:false});
+ Object.assign(sim,{phase:'espera',cd:0,t:0,done:0,endT:0,at:null});cabo.visible=arenaF.visible=true;finishLine.visible=false;show('race');$('pads').hidden=true;feed('');$('tvFim').hidden=true}
+function tvLargar(){if(sim.phase!=='espera')return;sim.phase='countdown';sim.cd=3.99;sim.t=0;$('tvFim').hidden=true}
+function tvMsg(o){try{if(parent!==window)parent.postMessage(Object.assign({pp:'forca'},o),'*')}catch(e){}}
+function fimTV(){const a=forca.res==='win',w=a?player:forca.bot,porTempo=forca.porTempo??sim.t>=FORCA.tempo;beep(1200);tvMsg({ev:'fim',vencedor:a?'a':'b',t:+sim.t.toFixed(1),porTempo});
+ const lado=a?tvTimes.a:tvTimes.b;feed('');setTimeout(()=>{$('tvVenc').textContent=w.name;$('tvBikes').textContent=lado.length>1?'Bikes '+lado.map(r=>r.bike).join(', '):'';$('tvComo').textContent=porTempo?'puxou mais longe no fim do tempo':'puxou o adversário até o centro em '+fmtT(sim.t);$('tvFim').hidden=false},1600)}
+function tvCmd(m){if(!m)return;if(m.cmd==='preparar')tvPreparar(m);else if(m.cmd==='largar')tvLargar();else if(m.cmd==='cancelar')tvPreparar({a:tvCfg.a,b:tvCfg.b});
+ else if(m.cmd==='rpm'){const lim=v=>Math.max(0,Math.min(200,+v||0));
+  if(m.bikes&&typeof m.bikes==='object'){for(const k in m.bikes)tvRpm[k]=lim(m.bikes[k])}else{for(const r of tvTimes.a)tvRpm[r.bike]=lim(m.a);for(const r of tvTimes.b)tvRpm[r.bike]=lim(m.b)}
+  const med=l=>l.length?l.reduce((s,r)=>s+(tvRpm[r.bike]||0),0)/l.length:0;tvR.a=med(tvTimes.a);tvR.b=med(tvTimes.b)}}
+addEventListener('message',e=>{const m=e.data;if(m&&m.pp==='forca'&&m.cmd)tvCmd(m)});window.__tv={cmd:tvCmd};
+// Pop Live (receiver): o tablet calcula o cabo e manda o estado em render(state). state.play:
+// {id,fase:'espera'|'countdown'|'race'|'done',tempo,cd,t,pos(-1..1, + = lado a),venc:'a'|'b',porTempo,a:[{bike,nome,sex,rpm}],b:[...]}
+let tvSeg=false,tvChave='',tvAlvo=0,tvPend=null;
+function tvEstado(st){if(!st||!Array.isArray(st.a)||!Array.isArray(st.b))return;if(!POP){tvPend=st;return}tvSeg=true;
+ const chave=st.id+'|'+JSON.stringify([st.a,st.b].map(l=>l.map(o=>[o.bike,o.nome,o.sex])));
+ if(chave!==tvChave||(st.fase==='espera'&&sim.phase!=='espera')){tvChave=chave;tvPreparar({a:st.a,b:st.b,tempo:st.tempo});forca.porTempo=undefined}
+ if(st.tempo)FORCA.tempo=+st.tempo;
+ const bikes={};for(const o of [...st.a,...st.b])bikes[o.bike]=o.rpm;tvCmd({cmd:'rpm',bikes});
+ tvAlvo=Math.max(-1,Math.min(1,+st.pos||0))*(FORCA.dist+FORCA.bike);
+ if(st.fase==='countdown'){if(sim.phase==='espera')tvLargar();if(sim.phase==='countdown')sim.cd=Math.max(.01,+st.cd||0)}
+ if(st.fase==='race'){if(sim.phase==='espera'||sim.phase==='countdown'){sim.phase='race';beep(880);feed('💪 PUXA! Pedalem forte!')}sim.t=+st.t||0}
+ if(st.fase==='done'&&sim.phase!=='done'){sim.t=+st.t||sim.t;forca.pos=tvAlvo;forca.porTempo=!!st.porTempo;fimForcaJa(st.venc==='a'?1:-1)}}
+window.render=s=>tvEstado(s&&s.play?s.play:s);
+let tvEnvT=0;
+function hudTV(){const lim=FORCA.dist+FORCA.bike,p=Math.max(-1,Math.min(1,forca.pos/lim));
+ $('tNo').style.left=(50+p*50)+'%';$('tFill').style.left=p<0?(50+p*50)+'%':'50%';$('tFill').style.width=Math.abs(p*50)+'%';$('tFill').className=p>=0?'a':'b';
+ const eq=tvTimes.a.length>1||tvTimes.b.length>1;$('tNa').textContent=tvNome(tvCfg.a,'a')+(eq?' ('+tvTimes.a.length+')':'');$('tNb').textContent=tvNome(tvCfg.b,'b')+(eq?' ('+tvTimes.b.length+')':'');$('tMa').textContent=$('tMb').textContent=eq?'RPM MÉDIO':'RPM';$('tRa').textContent=Math.round(tvR.sa);$('tRb').textContent=Math.round(tvR.sb);
+ $('tTempo').textContent=sim.phase==='espera'?fmtT(FORCA.tempo):fmtT(Math.max(0,FORCA.tempo-sim.t));
+ $('tEsp').hidden=sim.phase!=='espera';
+ riders.forEach((r,i)=>{const el=lbls[i],b=r.kind==='bot',o=(b?tvCfg.b:tvCfg.a)[(b?tvTimes.b:tvTimes.a).indexOf(r)]||{};pv.copy(r.mesh.position);pv.y+=1.95;pv.project(camera);
+  const t=escH((o.bike||'?')+(o.nome&&!eq?' · '+o.nome.split(' ')[0]:''));if(el._t!==t){el.innerHTML=`<i style="background:${b?'#35e0ff':'#ff3fa4'}"></i>${t}`;el._t=t}
+  el.className='lbl '+(b?'bot':'me')+(eq?' eq':'');el.style.display='block';el.style.transform=`translate(${(pv.x+1)/2*W}px,${(1-pv.y)/2*H}px) translate(-50%,-100%)`});
+ for(let i=riders.length;i<lbls.length;i++)lbls[i].style.display='none';
+ $('cd').hidden=sim.phase!=='countdown';if(sim.phase==='countdown')$('cdN').textContent=Math.max(1,Math.ceil(sim.cd));
+ if((tvEnvT+=1)%15===0)tvMsg({ev:'estado',fase:sim.phase,pos:+(p).toFixed(3),t:+sim.t.toFixed(1)})}
 // Tela inicial = lista de jogos; #race abre o menu do Bike Pop Race (o voltar do Android volta para a lista)
 const telaDoHash=()=>location.hash==='#race'||QP.get('room')||QP.get('sala')?'menu':location.hash==='#forca'?'forcaMenu':'jogos';
 function telaInicial(){if(sim.phase!=='menu'&&sim.phase)return;paintForcaMenu();show(telaDoHash())}
