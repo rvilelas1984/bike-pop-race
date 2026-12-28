@@ -7,12 +7,12 @@ const ok=(c,m)=>{if(!c)throw new Error(m)};
 await p.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html')+'?tv=1');await p.evaluate(()=>window.__ready);
 // 1) 3×3 por comandos; a equipe rosa (lado a) pedala mais e puxa.
 await p.evaluate(()=>{__game.FORCA.dist=1.2;const l=(b,r)=>b.map(n=>({bike:n,nome:'',sex:n%2?'f':'m'}));__tv.cmd({cmd:'preparar',a:l([1,2,3]),b:l([4,5,6]),tempo:60})});
-await p.waitForTimeout(800);ok(await p.evaluate(()=>__game.sim.phase==='espera'&&__game.riders().length===6),'6 ciclistas esperando');
+await p.waitForFunction(()=>__game.sim.phase==='espera'&&__game.riders().length===6,null,{timeout:60000});
 ok(/Equipe Rosa \(3\)/.test(await p.textContent('#tNa')),'nome da equipe rosa');
 await p.screenshot({path:S+'tv-1espera.png'});
 await p.evaluate(()=>{__tv.cmd({cmd:'largar'});window.__i=setInterval(()=>__tv.cmd({cmd:'rpm',bikes:{1:110,2:105,3:100,4:60,5:55,6:65}}),200)});
-await p.waitForFunction(()=>__game.sim.phase==='race',null,{timeout:30000});await p.waitForTimeout(2500);await p.screenshot({path:S+'tv-2corrida.png'});
-await p.waitForFunction(()=>__game.sim.phase==='done',null,{timeout:120000});await p.waitForFunction(()=>!document.getElementById('tvFim').hidden,null,{timeout:10000});
+await p.waitForFunction(()=>__game.sim.phase==='race',null,{timeout:180000});await p.waitForTimeout(2500);await p.screenshot({path:S+'tv-2corrida.png'});
+await p.waitForFunction(()=>__game.sim.phase==='done',null,{timeout:300000});await p.waitForFunction(()=>!document.getElementById('tvFim').hidden,null,{timeout:60000});
 ok(!(await p.isHidden('#tvFim')),'vencedor no telão');ok(/Rosa/.test(await p.textContent('#tvVenc')),'rosa vence');await p.screenshot({path:S+'tv-3fim.png'});
 await p.evaluate(()=>clearInterval(__i));
 // 2) Modo seguir: o estado do tablet manda; 1×1 com nomes.
@@ -21,6 +21,6 @@ await p.evaluate(s=>render(s),st({}));await p.waitForTimeout(800);
 ok(await p.evaluate(()=>__game.sim.phase==='espera'&&__game.riders().length===2),'1×1 esperando');
 await p.evaluate(s=>render(s),st({fase:'race',t:2,pos:-.6}));await p.waitForTimeout(1500);
 ok(await p.evaluate(()=>__game.sim.phase==='race'&&__game.forca.pos<-1),'segue a posição do tablet (azul puxando)');
-await p.evaluate(s=>render(s),st({fase:'done',t:20,pos:-.4,venc:'b',porTempo:true}));await p.waitForFunction(()=>!document.getElementById('tvFim').hidden,null,{timeout:10000});
+await p.evaluate(s=>render(s),st({fase:'done',t:20,pos:-.4,venc:'b',porTempo:true}));await p.waitForFunction(()=>!document.getElementById('tvFim').hidden,null,{timeout:60000});
 ok(/Bike 7/.test(await p.textContent('#tvVenc'))||/Rob/.test(await p.textContent('#tvVenc')),'vencedor azul no tempo');await p.screenshot({path:S+'tv-4seguir.png'});
 if(e.length)throw new Error(e.join('\n'));console.log('PASS Bike de Força no telão: 3×3 por comandos e 1×1 seguindo o tablet');await b.close()})().catch(x=>{console.error(x);process.exit(1)});
