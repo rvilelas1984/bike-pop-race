@@ -521,7 +521,9 @@ function loop(now){const raw=Math.min(.25,(now-last)/1000);last=now;const dt=Mat
  if((fpsT+=raw)>.5){fpsT=0;$('fps').textContent=Math.round(fpsAvg)+' fps · '+QS[qi].n}
  requestAnimationFrame(loop)}
 camRef=camera;
-window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();if(TV){tvPreparar({});if(tvPend)tvEstado(tvPend)}else telaInicial();requestAnimationFrame(loop)});
+window.__ready=loadPop().then(P=>{POP=P;fit();applyQ();menuScene();paintMenu();if(TV){tvPreparar({});if(tvPend)tvEstado(tvPend)}else telaInicial();requestAnimationFrame(loop);
+ // Pronto: tira a tela de carregamento (o palco já está no tamanho do celular).
+ document.documentElement.classList.remove('booting');$('boot')?.remove()});
 // ===== Telão do Pop Play: Cabo de Guerra com as bikes de verdade =====
 // Comandos (postMessage {pp:'forca',cmd,...} ou window.__tv.cmd(...)):
 //  preparar {a:{bike,nome,sex},b:{...},tempo}  · largar · rpm {a,b} · cancelar
