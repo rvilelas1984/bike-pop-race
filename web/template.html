@@ -112,7 +112,16 @@ input{width:100%;background:#1a1233;border:3px solid #4a3a76;border-radius:22px;
 .fForca small{font:900 22px system-ui;letter-spacing:3px;color:#cdbff0}.fBar{height:22px;border-radius:12px;background:#2a2050;overflow:hidden}.fBar i{display:block;height:100%;width:0;transition:width .12s}
 .fBar i.me{background:linear-gradient(90deg,#ffd24a,#ff3fa4)}.fBar i.bot{background:linear-gradient(90deg,#7ff0ff,#35c8ff)}
 .voltaJogos{position:absolute;left:36px;top:40px;border:0;border-radius:24px;padding:14px 26px;font:800 32px system-ui;color:#fff;background:#0008;z-index:2}
+#boot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:#0b0816;color:#fff;font:900 9vw system-ui;text-align:center;padding:6vw}
+#boot small{font:700 4vw system-ui;color:#ffd24a;letter-spacing:.3em}#boot pre{font:500 3.2vw monospace;color:#ff9db8;white-space:pre-wrap;max-width:90vw;margin:0}
+html.booting #wrap{visibility:hidden}
 </style></head><body>
+<!-- Enquanto o celular lê o jogo (6–7 MB), a tela aparece antes do ajuste ao tamanho do celular: mostra "Carregando…".
+     Se der erro ao abrir, o erro aparece escrito aqui para diagnóstico. -->
+<script>document.documentElement.className+=' booting';window.__boot=function(m){var b=document.getElementById('boot');if(!b)return;b.querySelector('small').textContent='NÃO ABRIU';var p=b.querySelector('pre');p.textContent=String(m).slice(0,400);p.hidden=false};
+addEventListener('error',function(e){if(document.documentElement.classList.contains('booting'))__boot((e.message||'erro')+(e.lineno?' · linha '+e.lineno+':'+e.colno:''))});
+addEventListener('unhandledrejection',function(e){if(document.documentElement.classList.contains('booting'))__boot(e.reason&&e.reason.message||e.reason)});</script>
+<div id="boot">BIKE POP<small>CARREGANDO…</small><pre hidden></pre></div>
 <div id="wrap">
 <canvas id="gl"></canvas>
 <div id="labels"></div>
